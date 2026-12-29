@@ -3,6 +3,7 @@ Needs: Phase 2 (lease checks need Phase 3). Gate: a request traced to verified c
 
 ## P4-T1 Requests and work orders
 ONE module and ONE state machine: request, triage, assign, work, verify, renter confirm, reopen, close. Verifier differs from assignee. Technicians act only on assigned jobs.
+Confirm who may request, confirm and reopen work for a unit without a lease. Keep the active-lease example in UC-06 specific to renters.
 
 ## P4-T2 Vendors and assets
 Organization-scoped vendors, contracts, building assets, preventive schedules.

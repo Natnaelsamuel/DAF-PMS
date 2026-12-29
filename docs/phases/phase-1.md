@@ -28,7 +28,7 @@ Login, forced password change, refresh handling, permission-based navigation, en
 
 ## P1-T7 SaaS onboarding and subscriptions (do after P1-T4)
 1. Platform staff create an organization and its first administrator by invitation.
-2. Plans, limits, subscription status and renewal date; payments to the platform recorded manually.
+2. Core manages plans, limits, subscription status and renewal date. Finance records manual platform payments (FIN-10). Agree how confirmation and correction reach Core before wiring payment status into access decisions.
 3. A suspended organization is restricted but keeps its data. Limits are enforced on the server.
 Ask for the plan and suspension rules before coding.
 
