@@ -1,6 +1,6 @@
 # DAF-PMS review checklist
 
-Use this alongside [project draft 0.6](PROJECT.md) and the engineering phase files. Record agreed answers in [PROGRESS.md](PROGRESS.md). The examples below use fictional units and illustrative ETB amounts. They do not set prices, fees or approval thresholds.
+Use this alongside [project draft 0.7](PROJECT.md) and the engineering phase files. Record agreed answers in [PROGRESS.md](PROGRESS.md). The examples below use fictional units and illustrative ETB amounts. They do not set prices, fees or approval thresholds.
 
 ## Before repository setup
 
@@ -14,6 +14,7 @@ The [setup guide](../README.md) covers the .NET 10 SDK alongside .NET 11, pinned
 | --- | --- | --- |
 | Phase 0 agreements | Management and workstream leads | Confirm release scope, condominium rollout, later features, hosting and data location. Name approvers for Finance, HR and Utility. |
 | P1-T1 to P1-T3 | Core and client | If one email is invited by two organizations, describe the expected sign-in and account recovery experience. Specify who may use support access and what is audited. |
+| P1-T2 and P1-T7 | Core and DAFTech | Confirm how the original company representative is verified before approval. The verified submitter becomes the first organization administrator. |
 | P1-T5 | Client and Core | Confirm calendar display and input, fiscal-year needs and who reviews Amharic labels. Show the same date in both languages. |
 | P1-T7 | Management, Core and Finance | For each plan, supply limits and describe what remains available at expiry, during any grace period, after suspension and after payment correction. |
 | P1-T6 | Client and document owners | List accepted formats, size limits, retention periods and who can view each document after a role or occupancy ends. |
@@ -46,6 +47,8 @@ The draft charge status reports a paid amount. It does not describe refund submi
 
 | Scenario | Given and action | Expected evidence |
 | --- | --- | --- |
+| Company self-registration | A representative submits a registration and completes verification. DAFTech approves it. | The representative gains no company access before approval. After approval, the same account administers only the new organization through this grant. The audit records the reviewer and decision. |
+| Approval race | Two authorized reviewers act on the same pending registration concurrently. | Only one decision takes effect. Approval creates one organization and one initial administrator grant. Rejection grants no access. |
 | Organization isolation | Two organizations both have a unit A-01. A manager follows a link to the other organization’s file. | The request returns 404. No file or metadata is returned. A job without organization context stops. |
 | Roles within one organization | A committee member for building A asks for building B’s records. A technician opens an unassigned job. | Both accesses are denied. Reports and downloads respect the same limits. |
 | Lease-free billing | An owner occupies unit A-01 and owes an approved 600 ETB service charge. There is no lease. | The charge identifies the owner as payer. Finance accepts it without a lease identifier. |
@@ -64,7 +67,7 @@ Engineering phases govern task order. Management milestones describe outcomes ac
 | Milestone | Engineering work | Evidence for review |
 | --- | --- | --- |
 | M0 Agreement | [Phase 0](phases/phase-0.md) and human review | Scope and interfaces signed off. Fresh-clone checks and CI demonstrate the separate engineering gate. |
-| M1 Foundation | [Phase 1](phases/phase-1.md) and [Phase 2](phases/phase-2.md) | Two organizations remain isolated. A manager registers a building, units and parties. |
+| M1 Foundation | [Phase 1](phases/phase-1.md) and [Phase 2](phases/phase-2.md) | Two companies self-register. DAFTech approves them. Each verified submitter administers their own organization. A manager registers a building, units and parties. |
 | M2 Core flow | [Phase 3](phases/phase-3.md) and [P6-T2](phases/phase-6.md) | The stub proves charge submission. Real Finance must also demonstrate invoicing, independent payment approval and a receipt using test data. |
 | M3 Operations | [Phase 4](phases/phase-4.md) and [P6-T1 and P6-T2](phases/phase-6.md) | Trace a verified maintenance cost and an approved utility charge through Finance without duplicates. |
 | M4 Completion | [Phase 5](phases/phase-5.md) and [Phase 6](phases/phase-6.md) | Complete move-out and reconcile settlement. Demonstrate integrated reports and all agreed release modules, including HR and payroll. |
