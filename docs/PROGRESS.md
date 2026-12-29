@@ -3,7 +3,8 @@
 | Task | Status | Branch | Agent | Reviewed | Notes |
 |---|---|---|---|---|---|
 | DOC-01 | Merged | task/DOC-01-project-readiness | Codex | PR #1 merged | [Project revision 0.6](PROJECT.md) and [review checklist](READINESS.md). |
-| P0-T1 | Ready for review | task/P0-T1-setup | Codex | Pending | [Setup and checks](../README.md). Clean clone passed all local checks. |
+| P0-T1 | Merged | task/P0-T1-setup | Codex | PR #2 merged | [Setup and checks](../README.md). Clean clone passed all local checks. |
+| P0-T2 | Ready for review | task/P0-T2-automation | Codex | Pending | [CI workflow](../.github/workflows/ci.yml) and architecture tests. Hosted verification pending. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -17,6 +18,12 @@
 - A fresh local clone restored with `dotnet restore --locked-mode` and `npm ci`. The .NET 10.0.405 build had 0 warnings and 0 errors. All 8 .NET tests passed with 0 skipped. NuGet reported no vulnerable packages across 5 projects.
 - Angular lint passed, 1 test passed, the production build completed and npm audit reported 0 vulnerabilities. npm emitted a deprecation warning for transitive `dts-resolver` and install-script policy warnings for four packages.
 - Local HTTP checks returned 200 for the Angular page and 401 with `authentication_required` for an anonymous health request. Integration tests verified 200 with permission and 403 without it.
+
+## P0-T2 verification
+
+- Local .NET build passed with 0 warnings and 0 errors. All 35 tests passed with 0 skipped, including the local SQL Server check. Angular lint, 1 test and the production build passed. NuGet and npm reported 0 vulnerabilities.
+- Tested two independent violations in a temporary copy using the workflow's build and test commands. Both builds passed. A Leasing reference to the Property implementation and a Domain reference to EF Core each failed the architecture suite with 1 failure, 34 passes and exit code 2. Moving the EF reference to Data restored 35 passes.
+- actionlint accepted the workflow. The redacted Gitleaks history scan reported no leaks. The first hosted run must still verify runner setup and the Windows LocalDB instance named `MSSQLLocalDB` with database `dafpms`.
 
 ## Open questions
 

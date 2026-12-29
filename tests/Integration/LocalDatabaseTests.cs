@@ -9,7 +9,9 @@ public class LocalDatabaseTests
     {
         var settings = new SqlConnectionStringBuilder
         {
-            DataSource = "localhost",
+            DataSource = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true"
+                ? @"(localdb)\MSSQLLocalDB"
+                : "localhost",
             InitialCatalog = "dafpms",
             IntegratedSecurity = true,
             Encrypt = SqlConnectionEncryptOption.Mandatory,

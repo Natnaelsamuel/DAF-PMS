@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend and SQL Server
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Restore locked packages and fail on audit warnings
+        run: dotnet restore --locked-mode -warnaserror
+      - name: Audit direct and transitive packages
+        run: dotnet list package --vulnerable --include-transitive --no-restore
+      - name: Build
+        run: dotnet build -warnaserror --no-restore
+      - name: Prepare SQL Server LocalDB on this runner
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Connecting to the automatic instance creates and starts it on first use.
+          $connection = New-Object System.Data.SqlClient.SqlConnection 'Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=true;Connect Timeout=60'
+          try {
+            $connection.Open()
+            $command = $connection.CreateCommand()
+            $command.CommandText = "IF DB_ID(N'dafpms') IS NULL EXEC(N'CREATE DATABASE [dafpms]')"
+            $command.ExecuteNonQuery() | Out-Null
+          } finally {
+            $connection.Dispose()
+          }
+      - name: Run unit, architecture and integration tests
+        run: dotnet test --no-build
+
+  web:
+    name: Angular
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+      - name: Use the repository npm version
+        run: npm install --global npm@11.16.0
+      - run: npm ci
+      - run: npm audit
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  secrets:
+    name: Secret scan
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan Git history with redacted output
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $archive = Join-Path $env:RUNNER_TEMP 'gitleaks.zip'
+          $url = 'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $archive
+          $expected = 'd29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e'
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $expected) {
+            throw 'Gitleaks archive checksum mismatch.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath "$env:RUNNER_TEMP/gitleaks"
+          & "$env:RUNNER_TEMP/gitleaks/gitleaks.exe" git --redact=100 --no-banner --log-opts="--all HEAD" .
+          if ($LASTEXITCODE -ne 0) { throw "Gitleaks exited with code $LASTEXITCODE." }
