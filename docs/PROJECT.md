@@ -1,13 +1,15 @@
 # DAF Property Management System: Project Document
 
-Draft 0.5 · 24 December 2026 · Prepared by: \[Your name\] · Status: for management review
+Draft 0.6 · 29 December 2026 · For management review
 
 | Document control |  |
 | --- | --- |
-| Version | 0.5 (draft for review) |
+| Version | 0.6 (proposed revision of draft 0.5) |
 | Audience | Supervisor, Chief Executive Officer, client |
 | Classification | Confidential |
-| Approval | See section 24 |
+| Approval | Pending for this revision. See section 24. |
+
+This revision clarifies billing without a lease, module responsibilities and delivery milestones. The [review checklist](READINESS.md) identifies decisions still needed and examples for acceptance testing.
 
 ## 1. Executive summary
 
@@ -16,7 +18,7 @@ DAF Property Management System is a proposed web platform that brings property, 
 | Question | Summary |
 | --- | --- |
 | What is proposed | A new build of a single modular system, informed by earlier requirements and work |
-| Who it serves | Property companies, their owners and staff, and renters |
+| Who it serves | Property companies and their staff, unit owners, renters and residents |
 | Main benefits | Fewer billing errors, controlled payments, clearer finances, faster maintenance, protected data |
 | Delivery approach | Phased releases by three coordinated development workstreams |
 | Key recommendation | Deliver as a multi-tenant SaaS product serving several building types |
@@ -50,7 +52,7 @@ Property operations are often spread across paper files, spreadsheets, phone cal
 
 ### 2.2 Justification
 
-These problems are connected: a lease drives charges, charges drive payments, and payments drive the accounts. Improving one spreadsheet at a time leaves the handovers between teams unsolved. A single system records each event once and reuses it everywhere.
+Rent comes from lease terms. A service or utility charge may be due from an owner or resident without a lease. Recording who pays each charge for each unit lets Finance issue the correct invoice and trace the payment back to its source.
 
 ## 3. Objectives
 
@@ -88,11 +90,12 @@ Baselines and targets will be agreed with the client before the pilot.
 
 ### In scope for the first release
 
-Platform and access control, property portfolio, tenants and leasing, billing and manual payments, finance, HR and payroll, utility management, maintenance, vendor management, document management, notifications and reports. The web interface works on phones and is available in English and Amharic.
+Platform, subscriptions, access control, property portfolio, ownership and occupancy, leasing, billing and manual payments, finance, HR and payroll, utility management, maintenance, vendor management, document management, notifications and reports. The web interface works on phones and is available in English and Amharic. Section 11 divides delivery among three workstreams.
 
 ### Proposed for a later release
 
 - Inventory, warehousing and full procurement
+- Owner statements and hardware integration
 - Advanced technical operations (incidents, warranties, inspections)
 - Public property listing website
 - Direct bank disbursement integration
@@ -120,6 +123,8 @@ The system is a multi-tenant SaaS product. Each customer organization has its ow
 | Condominium (to be confirmed) | Unit owner or resident, often with no lease | Shared costs, utilities, waste |
 | Mixed use | Depends on each unit | Any of the above |
 
+For example, a company renting a shop may pay rent while the owner pays the service charge. For an owner-occupied apartment, the owner may pay both the service charge and water without a lease. Each example depends on the recorded billing responsibilities. Neither example defines a default payer.
+
 ## 5. Significance and beneficiaries
 
 The system gives management one reliable view of occupancy, income, arrears, costs and staff, while reducing manual reconciliation.
@@ -131,7 +136,7 @@ The system gives management one reliable view of occupancy, income, arrears, cos
 | Finance team | Traceable payments and faster month closing |
 | HR team | One employee record feeding payroll |
 | Utility and maintenance staff | Clear tasks and recorded evidence |
-| Tenants | Clear bills, receipts and request tracking |
+| Renters, owners and residents | Clear charges and access to their own authorized records |
 
 ## 6. Feasibility study
 
@@ -200,7 +205,8 @@ A feature is done when it is reviewed, tested, translated where needed, document
 | Utility officer and meter reader | Meters, readings, utility charges |
 | Maintenance supervisor and technician | Assign, perform and verify work |
 | Employee | Own records, leave and payslips |
-| Tenant (renter) | Leases, bills, payments, requests |
+| Renter | Own leases, bills, payments and requests |
+| Unit owner or resident | Access according to the approved role and unit relationship |
 
 ### 8.1 Access summary
 
@@ -215,7 +221,9 @@ This is the proposed starting point. Detailed permissions will be configurable.
 | HR staff | No access | Payroll posting status | Manage | No access | View technician status |
 | Utility officer | View units | View charge status | Own records | Manage | No access |
 | Technician | Assigned location | No access | Own records | No access | Assigned jobs |
-| Tenant | Own lease | Own bills and payments | No access | Own usage | Own requests |
+| Renter | Own lease | Own bills and payments | No access | Own usage | Own requests |
+
+Permission to view the portfolio differs from ownership of an individual unit. A committee role is limited to its building. Being named as a payer does not grant access to another party’s lease, payments or files. Platform support requires an explicit, audited access path.
 
 ### 8.2 Key business processes
 
@@ -223,28 +231,32 @@ This is the proposed starting point. Detailed permissions will be configurable.
 | --- | --- | --- |
 | Leasing | Application, review, offer, acceptance, payment confirmation, approval, move-in | Active lease and occupied unit |
 | Billing and payment | Charge, invoice, offline payment, proof upload or cash entry, finance approval, receipt, ledger posting | Settled and traceable balance |
-| Utility billing | Reading, validation, calculation, approval, invoicing | Charge on the tenant’s account |
+| Utility billing | Reading, validation, calculation, payer identification, approval, invoicing | Charge on the responsible party’s account |
 | Move-out | Notice, inspection, final readings, settlement, refund, release | Closed lease and available unit |
-| Maintenance | Request, triage, assignment, work, verification, tenant confirmation | Closed job with recorded cost |
+| Maintenance | Request, triage, assignment, work, independent verification, renter confirmation | Closed job with recorded cost |
 | Payroll | Attendance and leave, calculation, review, approval, payment, posting | Payslips and ledger entries |
 
 ### 8.3 Key use cases
 
 | ID | Use case | Actor | Precondition | Successful outcome | Exception |
 | --- | --- | --- | --- | --- | --- |
-| UC-01 | Create a lease | Property manager | Unit available, tenant verified | Lease recorded and unit reserved | Overlapping lease is refused |
+| UC-01 | Create a lease | Property manager | Unit available, renter verified | Lease recorded and unit reserved | Overlapping lease is refused |
 | UC-02 | Record a payment | Finance officer | Invoice exists | Payment awaits approval | Duplicate reference is flagged |
 | UC-03 | Approve a payment | Second finance user | Proof checked | Balance updated and receipt issued | Rejected with a reason |
 | UC-04 | Upload a lease document | Property staff | Lease exists | File stored and linked | Invalid type or size is refused |
 | UC-05 | Bill utility usage | Utility officer | Reading and tariff exist | Approved charge sent to Finance | Unusual reading is held |
-| UC-06 | Request maintenance | Tenant | Active lease | Request tracked to closure | Disputed work is reopened |
+| UC-06 | Request maintenance | Renter | Active lease | Request tracked to closure | Disputed work is reopened |
 | UC-07 | Run payroll | HR and Finance | Attendance and leave complete | Approved payslips and ledger posting | Errors block approval |
+| UC-08 | Bill a unit without a lease | Authorized staff | Approved charge and identified payer for the unit, type and period | Finance accepts the charge for the responsible party | A conflicting retry is rejected |
+| UC-09 | Change a payer | Property manager | New responsibility has an effective date | Payer history remains available | Overlapping responsibility for the same unit and charge type is refused |
+
+UC-06 describes the rental case. Eligibility and confirmation for owners and residents without leases remain open. UC-09 leaves the rule for splitting a billing period to the client and Finance.
 
 ## 9. Architecture
 
 ### 9.1 Multi-tenant foundation
 
-In this document, an **organization** is a company using the system (the SaaS tenant). A **tenant** is a person or business renting a unit.
+An **organization** is a SaaS customer. A **party** is a person or company recorded within an organization. Owner, renter and resident are dated roles a party can hold on a unit. A login account is optional for a party.
 
 | Option | Benefit | Cost |
 | --- | --- | --- |
@@ -263,8 +275,8 @@ It is confirmed that the system is a multi-tenant SaaS product, so it will have:
 
 | Layer | Proposed choice |
 | --- | --- |
-| Frontend | Angular and TypeScript |
-| Backend | ASP.NET Core Web API (C#) |
+| Frontend | Angular standalone components and strict TypeScript |
+| Backend | ASP.NET Core Web API on .NET 10 (C#) |
 | Database | Microsoft SQL Server with Entity Framework Core |
 | Authentication | ASP.NET Core Identity with token-based sessions |
 | Payments | Manual recording and verification; gateway interface reserved for later |
@@ -272,7 +284,7 @@ It is confirmed that the system is a multi-tenant SaaS product, so it will have:
 
 ### 9.3 Structure
 
-The system is a **modular monolith**: one deployable application and one database, divided into modules. Each module owns its tables. Other modules use its published services or events and do not write to its tables directly. This suits a small team and avoids the overhead of separate services.
+The system is a **modular monolith** with one deployable application and one database. Each module owns one schema. Only the owning module reads or writes its tables. Other modules use published contracts and events. This suits a small team and avoids the overhead of separate services.
 
 Inside each module a light form of Clean Architecture is used. Automated tests fail the build when these dependency rules are broken.
 
@@ -287,9 +299,10 @@ Inside each module a light form of Clean Architecture is used. Automated tests f
 
 | Domain | Main records | Owning workstream |
 | --- | --- | --- |
-| Platform | Organization, user, role, audit entry, document | A |
+| Platform and documents | Organization, subscription, user, role, audit entry, document | A |
 | Property | Property, building, floor, unit, asset | A |
-| Leasing | Tenant, application, reservation, lease | A |
+| Parties and occupancy | Party, unit role, billing responsibility | A |
+| Leasing | Application, reservation, lease, handover | A |
 | Maintenance | Request, work order, vendor | A |
 | Finance | Invoice, payment, account, journal entry, vendor bill | B |
 | HR | Employee, attendance, leave, payroll run | B |
@@ -316,8 +329,8 @@ This is a logical design for review. Column types and final names are settled du
 
 - One Microsoft SQL Server database, with a separate schema for each module (platform, property, leasing, finance, hr, utility, maintenance).
 - Every table has a unique Id. Organization-owned tables also carry OrganizationId, CreatedAt, CreatedBy, UpdatedAt, UpdatedBy and a concurrency version.
-- Money is stored as decimal(18,2) with a currency code. Timestamps are stored in UTC.
-- Business records are deactivated rather than deleted. Posted financial records are reversed, never deleted.
+- Money is stored as decimal(18,2) with a currency code. Use DateTimeOffset in UTC for timestamps and DateOnly for lease dates.
+- Business records are deactivated rather than deleted. Financial and signed records remain unchanged. Corrections use reversals or a new version as appropriate.
 
 ### 10.2 Entity relationship overview
 
@@ -325,26 +338,33 @@ This is a logical design for review. Column types and final names are settled du
 flowchart LR
   Organization --> Property --> Building --> Floor --> Unit
   Unit --> Lease
-  Tenant --> Lease
-  Lease --> Charge
-  Invoice --> Charge
-  Invoice ---|allocation| Payment
+  Organization --> Party
+  Party --> UnitParty
+  Unit --> UnitParty
+  Party --> BillingResponsibility
+  Unit --> BillingResponsibility
+  Party --> Lease
+  Party -->|payer| Charge
+  Lease -.->|optional| Charge
+  Charge -->|when invoiced| Invoice
+  Invoice --> PaymentAllocation
+  Payment --> PaymentAllocation
   Payment --> JournalEntry
   Unit --> Meter --> MeterReading --> Charge
 ```
 
-Arrows point from one record to the many records that depend on it. A payment can settle several invoices, and an invoice can be paid in parts.
+Arrows show logical relationships across the product. Each allocation links one payment to one invoice. The same payment can settle several invoices, and an invoice can be paid in parts.
 
 ### 10.3 Data dictionary
 
-Standard columns listed in 10.1 are not repeated. PK is the primary key (Id on every table); FK is a reference to another table.
+Standard columns listed in 10.1 are not repeated. FK denotes a related record. Within a module, enforce same-organization references with composite keys or equivalent checks. Across modules, exchange identifiers and validate them through the owning module’s contract. The dictionary does not authorize direct cross-schema queries.
 
 **Platform and documents**
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
 | Organizations | Name, TIN, Status, Settings | TIN unique |
-| Users | OrganizationId, Email, PasswordHash, Status | Email unique; platform users have no organization |
+| Users | OrganizationId, Email, PasswordHash, Status | Organization membership and email uniqueness policy pending review. Platform users have no organization. |
 | Roles, Permissions | Name, Code | Role names unique per organization |
 | UserRoles, RolePermissions | UserId, RoleId, PermissionId | No duplicate pairs |
 | Documents | Type, Title, ReferenceNo, ExpiryDate, Status | Verification status required |
@@ -357,13 +377,12 @@ Standard columns listed in 10.1 are not repeated. PK is the primary key (Id on e
 | Table | Main columns | Rules |
 | --- | --- | --- |
 | Properties | Code, Name, Type, Address | Code unique per organization |
-| Buildings | PropertyId FK, Name | Unique within property |
+| Buildings | PropertyId FK, Name, BuildingType | Unique within property |
 | Floors | BuildingId FK, Number | Unique within building |
-| Units | FloorId FK, Code, Type, Area, BaseRent, Status | Code unique within building |
-| Tenants | UserId FK optional, Name, Type, TIN, Phone | TIN unique per organization when given |
-| Applications | TenantId FK, UnitId FK, Status, RequestedDates | One open application per tenant and unit |
+| Units | FloorId FK, Code, Use, Area, BaseRent, Status | Code unique within building |
+| Applications | PartyId, UnitId, Status, RequestedDates | One open application per party and unit |
 | Reservations | UnitId FK, ApplicationId FK, ExpiresAt | One active reservation per unit |
-| Leases | UnitId FK, TenantId FK, StartDate, EndDate, Rent, Deposit, Status | No overlapping dates for a unit |
+| Leases | UnitId, PartyId, StartDate, EndDate, Rent, Deposit, Status | No overlapping dates for a unit |
 | LeaseTerms | LeaseId FK, ChargeType, Amount, Frequency, EffectiveFrom | Changes keep history |
 | Handovers | LeaseId FK, Type, Date, Condition, Keys | Type is move-in or move-out |
 
@@ -371,9 +390,9 @@ Standard columns listed in 10.1 are not repeated. PK is the primary key (Id on e
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
-| Charges | LeaseId FK, InvoiceId FK optional, Source, SourceRef, Amount, Tax | SourceRef unique per organization and source |
-| Invoices | Number, TenantId FK, IssueDate, DueDate, Total, Status | Number unique per organization |
-| Payments | TenantId FK, Method, Reference, Amount, Status, EnteredBy, ApprovedBy | Approver differs from creator |
+| Charges | PayerPartyId, optional UnitId and LeaseId, optional InvoiceId, SourceModule, SourceReference, ChargeType, PeriodStart, PeriodEnd, Amount, TaxAmount, Currency, DueDate | SourceReference unique per organization and source module. Period dates are optional in the draft interface. |
+| Invoices | Number, PartyId, IssueDate, DueDate, Total, Status | Number unique per organization |
+| Payments | PartyId, Method, Reference, Amount, Status, EnteredBy, ApprovedBy | Approver differs from creator |
 | PaymentAllocations | PaymentId FK, InvoiceId FK, Amount | Total cannot exceed the payment |
 | Refunds | PaymentId FK, Amount, Reason, ApprovedBy | Cannot exceed refundable amount |
 | Accounts | Code, Name, Type, ParentId | Code unique per organization |
@@ -399,7 +418,7 @@ Standard columns listed in 10.1 are not repeated. PK is the primary key (Id on e
 | Meters | UnitId or BuildingId FK, Type, SerialNo, Status | Serial unique per type |
 | MeterReadings | MeterId FK, ReadingDate, Value, ReadBy, Status | Lower values need a recorded reason |
 | Tariffs, TariffTiers | UtilityType, Rate, MinimumCharge, EffectiveFrom | Periods do not overlap |
-| UtilityCharges | ReadingId FK, LeaseId FK, Consumption, Amount, Status | Locked after approval |
+| UtilityCharges | ReadingId, PayerPartyId, optional LeaseId, Consumption, Amount, Status | Locked after approval |
 | Vendors, Assets | Name, TIN, BuildingId, Category | Deactivate, do not delete |
 | MaintenanceRequests | UnitId FK, RaisedBy, Priority, Status | Status history kept |
 | WorkOrders | RequestId FK, AssigneeId, Cost, Status, VerifiedBy | Verifier differs from assignee |
@@ -409,16 +428,16 @@ Standard columns listed in 10.1 are not repeated. PK is the primary key (Id on e
 | Table | Main columns | Rules |
 | --- | --- | --- |
 | Plans, Subscriptions | OrganizationId, PlanId, Status, RenewalDate | One current subscription per organization |
-| Parties | Name, Type, TIN, Phone, UserId optional | Replaces a renter-only record; the Tenants table becomes this |
-| UnitParties | UnitId, PartyId, Role, StartDate, EndDate | Role is owner, renter or resident |
+| Parties | Name, Type, TIN, Phone, UserId optional | Person or company. TIN unique per organization when supplied. |
+| UnitParties | UnitId, PartyId, Role, StartDate, EndDate, OccupantCount | Role is owner, renter or resident |
 | BillingResponsibilities | UnitId, PartyId, ChargeType, EffectiveFrom | One payer per charge type at a time |
 
-Where this differs from the tables above, leases, invoices and payments refer to a Party, and LeaseId is optional on charges.
+To identify a payer, use the unit, charge type and effective date. Ownership, occupancy and payment responsibility can change independently. Preserve the payer recorded on an issued charge when responsibility changes later.
 
 ### 10.4 Integrity, performance and protection
 
 - Every query on organization data filters by OrganizationId, and references between records must belong to the same organization.
-- Indexes start with OrganizationId and cover status, due date, unit, tenant and reference searches.
+- Organization-scoped indexes start with OrganizationId and cover status, due date, unit, party and reference searches.
 - Lease creation, payment approval and payroll posting each run in one database transaction.
 - Sensitive data is encrypted in transit, backups are encrypted, and access to identity and salary data is restricted.
 
@@ -426,11 +445,13 @@ Where this differs from the tables above, leases, invoices and payments refer to
 
 | Workstream | Owner | Modules |
 | --- | --- | --- |
-| A: Core | \[Natnael Samuel\] | Platform, access, property, tenants, leasing, maintenance, vendors, documents, notifications |
+| A: Core | \[Natnael Samuel\] | Platform, subscriptions, access, property, parties, ownership, occupancy, leasing, maintenance, vendors, documents, notifications |
 | B: Finance and HR | \[Developer B\] | Invoices, manual payments, accounting, employees, attendance, leave, payroll |
 | C: Utility | \[Developer C\] | Meters, readings, tariffs, utility charge calculation |
 
-One person, proposed to be the Core owner, approves changes to shared structures and interfaces. Developer B’s workstream is large, so its delivery order should be Finance first, then HR, then payroll.
+The project lead coordinates approval of shared structures. Every affected workstream must agree to a shared interface change. Developer B’s workstream is large, so its delivery order should be Finance first, then HR, then payroll.
+
+Core manages plans, limits, renewal dates and access restrictions. Finance records subscription payments under FIN-10, separately from property charges. The teams still need to agree how Finance communicates payment confirmation and corrections to Core.
 
 ### 11.1 Responsibility matrix
 
@@ -464,11 +485,11 @@ R = does the work, A = accountable for approval, C = consulted, I = informed. Th
 | CR-02 | Roles | Restrict every screen and API by role and permission |
 | CR-03 | Organizations | Register, configure and deactivate organizations and their users |
 | CR-04 | Property | Manage properties, buildings, floors and units with status, size, price and images |
-| CR-05 | Tenants | Keep renter profiles, identity details, TIN, documents and occupancy history |
+| CR-05 | Parties | Keep person and company profiles, identity details, TIN, documents and occupancy history |
 | CR-06 | Leasing | Handle applications, offers, temporary reservations, approval, renewal and termination |
 | CR-07 | Move-in and move-out | Record inspection, keys, condition and meter readings, and prepare deposit settlement |
 | CR-08 | Charges | Produce rent and service charge schedules from approved leases and send them to Finance |
-| CR-09 | Maintenance | Manage request, triage, assignment, execution, independent verification, tenant confirmation and reopening |
+| CR-09 | Maintenance | Manage request, triage, assignment, execution, independent verification, renter confirmation and reopening |
 | CR-10 | Vendors and assets | Register vendors, contracts and building equipment, and submit vendor bills to Finance |
 | CR-11 | Common services | Provide document management (section 12.1), notifications, audit history and dashboards |
 
@@ -479,7 +500,7 @@ Document management is a shared service built by Workstream A and used by all mo
 | ID | Area | The system shall |
 | --- | --- | --- |
 | DM-01 | Upload | Accept PDF, image and Office files, with agreed type and size limits and content checks |
-| DM-02 | Linking | Attach each document to a lease, tenant, unit, property, payment, employee, vendor or maintenance job |
+| DM-02 | Linking | Attach each document to a lease, party, unit, property, payment, employee, vendor or maintenance job |
 | DM-03 | Classification | Record type, title, reference number, issue date and expiry date |
 | DM-04 | Lease documents | Store drafts and signed lease agreements, amendments, renewals and handover forms |
 | DM-05 | Versions | Keep earlier versions when a document is replaced |
@@ -508,7 +529,7 @@ As the earlier requirements specify, files are stored in SQL Server. Database gr
 | ID | Area | The system shall |
 | --- | --- | --- |
 | FIN-01 | Invoicing | Create one invoice stream from rent, utility and other charges, without duplicates |
-| FIN-02 | Payment proof | Let tenants upload a bank slip or receipt with amount, date and reference for finance to verify |
+| FIN-02 | Payment proof | Let authorized payers upload a bank slip or receipt with amount, date and reference for finance to verify |
 | FIN-03 | Manual payment | Record cash, cheque and bank transfer with evidence, entered by one person and approved by another |
 | FIN-04 | Allocation | Support partial payments, advances, credits and receipts |
 | FIN-05 | Deposits and refunds | Hold deposits as a liability and require approval for refunds |
@@ -522,8 +543,8 @@ As the earlier requirements specify, files are stored in SQL Server. Database gr
 
 Manual payment is the primary collection method in the first release. Accepted methods are proposed as cash, cheque, bank transfer and bank deposit.
 
-1. The tenant pays outside the system, using the invoice number as the reference where possible.
-2. The tenant uploads proof, or finance staff record the payment and attach the receipt.
+1. The payer pays outside the system, using the invoice number as the reference where possible.
+2. The payer uploads proof, or finance staff record the payment and attach the receipt.
 3. A finance officer checks the amount and reference against the bank statement or cash record.
 4. A second authorized person approves or rejects it, giving a reason for rejection.
 5. On approval, the system allocates the money, updates the balance, issues a receipt and posts to the ledger.
@@ -576,14 +597,16 @@ These must be agreed and written down before feature development starts.
 | From | To | Information exchanged |
 | --- | --- | --- |
 | Core | Finance | Approved charges, deposits, move-out settlement, vendor bills, maintenance costs |
-| Core | Utility | Properties, units, active leases, move-in and move-out events |
+| Core | Utility | Properties, units, applicable billing responsibilities, active leases where relevant, move-in and move-out events |
 | Utility | Finance | Approved utility charges |
 | Utility | Core | Opening and final meter readings |
 | Finance | Core | Invoice and payment status |
 | Core | HR | User accounts and property assignments |
 | HR | Core | Employee and technician employment status |
 
-Every charge sent to Finance carries the organization, tenant, lease, unit, period, amount, tax, source module and a unique source reference. Sending the same reference twice must not create a second charge.
+The [draft Finance interface](contracts/finance.md) requires an organization, source module, source reference, payer party, charge type, amount, tax amount, currency and due date. Unit, lease and period dates are optional in the interface. The sending module obtains the organization from the authenticated context or an explicitly scoped job. A client cannot select the organization by submitting an identifier.
+
+For the same organization, source module and reference, an identical retry returns the original result. A retry with different data fails. Repeated status events must have the same effect as one delivery. The [review checklist](READINESS.md#workstream-handoffs) lists the outstanding agreements, including settlement and subscription payments.
 
 Shared conventions: common identifiers, ETB stored as decimal values, one rounding rule, UTC timestamps, one API error format and one permission naming pattern.
 
@@ -623,18 +646,16 @@ Shared conventions: common identifiers, ETB stored as decimal values, one roundi
 
 ## 19. Delivery plan
 
-Development is iterative, with a working demonstration at the end of each iteration. Dates will be set after scope approval and estimates from all three developers.
+Development is iterative, with a working demonstration at the end of each iteration. Dates will be set after scope approval and estimates from all three developers. The six milestones below describe outcomes for management. The eight [engineering phases](READINESS.md#milestones-and-evidence) define the task order and evidence for those outcomes.
 
-| Phase | Workstream A | Workstream B | Workstream C | Done when |
+| Milestone | Workstream A | Workstream B | Workstream C | Done when |
 | --- | --- | --- | --- | --- |
-| 0. Agreement | Scope and architecture | Finance and payroll rules | Tariff rules | Scope and interfaces signed off |
-| 1. Foundation | Access, organizations, property, documents | Accounts and ledger design | Meter design | Isolation tests pass |
-| 2. Core flow | Tenants, leases, charges | Invoices and payments | Readings and tariffs | Lease can be billed and paid |
-| 3. Operations | Maintenance, vendors | Payables, HR | Utility billing | Utility charge appears on invoice and in ledger |
-| 4. Completion | Dashboards, notifications | Payroll, statements | Reports | All modules integrated |
-| 5. Pilot | Fixes and training | Fixes and training | Fixes and training | Pilot users accept the system |
-
-Milestones are M0 scope signed off, M1 foundation accepted, M2 lease billed and paid, M3 operations integrated, M4 all modules complete and M5 pilot accepted.
+| M0 Agreement | Scope and architecture | Finance and payroll rules | Tariff rules | Scope and interfaces signed off |
+| M1 Foundation | Access, organizations, subscriptions, documents and property | Accounts and ledger design | Meter design | Isolation tests pass and property setup is demonstrated |
+| M2 Core flow | Parties, leases, charges | Invoices and payments | Readings and tariffs | Real Finance bills a lease and records approved payment |
+| M3 Operations | Maintenance, vendors | Payables, HR | Utility billing | Utility charge appears on invoice and in ledger |
+| M4 Completion | Move-out, dashboards, notifications | Payroll, statements | Reports | All release modules integrated |
+| M5 Pilot | Fixes and training | Fixes and training | Fixes and training | Pilot users accept the system |
 
 | Work package | Main deliverables |
 | --- | --- |
@@ -660,7 +681,9 @@ A release is accepted when agreed test cases pass and no critical or high-severi
 
 ### 19.2 Deployment, training and support
 
-- Releases move from development to test, then to production after approval.
+- Development starts on local SQL Server without Docker. Automated integration tests use a dedicated test database. Keep developer data separate from test data.
+- A shared integration database for the team is planned. Agree on hosting, access, migration ownership and backups before provisioning it. Use synthetic data for development and automated tests.
+- Releases move from development to test, then to production after approval. Developer access to a shared integration environment does not confer production access.
 - Existing data is cleaned, imported into the test environment and reconciled before going live.
 - Each user group receives role-based training and a short guide.
 - A backup and rollback plan is confirmed before every production release.
@@ -697,13 +720,18 @@ Likelihood and impact are initial judgements: L low, M medium, H high.
 6. Must it support the Ethiopian calendar and fiscal year?
 7. Does data from the previous system or spreadsheets need to be moved?
 8. Who approves requirements for finance, HR and utilities?
+9. Can one account belong to several organizations, and where must an email address be unique?
+10. Which owners and residents can request, confirm or reopen maintenance work without a lease?
+11. How are charges split when responsibility changes during a billing period, and how should staff handle missing payer information?
+
+The [decision checklist](READINESS.md#decisions-by-task) groups these questions by the task they affect and lists the examples that would settle them.
 
 ## 22. Assumptions and dependencies
 
 - The client provides a representative who can confirm requirements and test the system.
 - An accountant confirms tax, payroll and accounting rules.
 - Finance staff have timely access to bank statements, and an email service account is obtained before testing.
-- Existing property, tenant and financial records are made available for migration.
+- If migration is required, the client makes the approved property, party and financial records available for reconciliation.
 - All three workstreams are staffed for the duration of the project.
 
 ## 23. Glossary
@@ -711,7 +739,9 @@ Likelihood and impact are initial judgements: L low, M medium, H high.
 | Term | Meaning |
 | --- | --- |
 | Organization | A company using the system |
-| Tenant | A person or business renting a unit |
+| Party | A person or company recorded within an organization |
+| Renter | A party renting a unit |
+| Billing responsibility | The party responsible for a particular charge type on a unit from an effective date |
 | Multi-tenant | One system serving several organizations with separated data |
 | Modular monolith | One application divided into clearly separated modules |
 | Ledger | The accounting record of all posted transactions |
@@ -727,7 +757,7 @@ Likelihood and impact are initial judgements: L low, M medium, H high.
 
 ## 24. Approval
 
-Signature confirms agreement with the scope and direction in this document. It does not approve a budget or delivery date.
+Signature confirms agreement with the scope and direction in this document. It does not approve a budget or delivery date. The preparer’s recorded decision below applies to draft 0.5 only. Draft 0.6 awaits review.
 
 | Role | Name | Decision | Signature | Date |
 | --- | --- | --- | --- | --- |
