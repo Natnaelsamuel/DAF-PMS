@@ -77,6 +77,24 @@ Pop-Location
 
 The production web build goes to `web/dist/daf-pms/browser`. Review the [project document](docs/PROJECT.md), [current progress](docs/PROGRESS.md) and [task instructions](AGENTS.md) before making changes.
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main` and manual dispatch. It has three checks.
+
+| Check | What it verifies |
+| --- | --- |
+| Backend and SQL Server | Locked NuGet restore with warnings as errors, dependency audit, build and all .NET tests. The hosted Windows runner creates its own `dafpms` in SQL Server LocalDB using Windows Authentication. |
+| Angular | Clean npm install, dependency audit, lint, tests and production build. |
+| Secret scan | Checksum-verified Gitleaks scans the checked-out Git history with redacted output. |
+
+No Docker, repository secrets or connection to a developer database are required. Local runs continue to use `localhost`. GitHub Actions sets `GITHUB_ACTIONS=true` to select the runner's LocalDB instance.
+
+### Architecture checks
+
+Run `dotnet test --project tests/Architecture/Architecture.csproj` after building the solution. The tests evaluate module project references with MSBuild and check namespaces and bound C# symbols with Roslyn. Each diagnostic names the offending reference or type.
+
+Use `src/Modules/<Name>` with namespaces such as `DafPms.Modules.Property.Domain`, `.Features`, `.Data` and `.Endpoints`. Reserve the module root namespace for registration. Publish interfaces for other modules in the sibling `<Name>.Contracts` project. Module projects can reference Shared and Contracts projects. See [AGENTS.md](AGENTS.md) for the permitted layer dependencies.
+
 ## Running a task
 Give one agent one task, using this prompt:
 
