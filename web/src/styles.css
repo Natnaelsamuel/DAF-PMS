@@ -1,0 +1,51 @@
+body {
+  margin: 0;
+  font-family: system-ui, "Nyala", sans-serif;
+  color: #153742;
+  background: #f5f8f7;
+}
+
+main {
+  display: grid;
+  min-height: 100svh;
+  place-content: center;
+  justify-items: center;
+  padding-inline: 1.25rem;
+  text-align: center;
+}
+
+.mark {
+  width: 3rem;
+  height: 3rem;
+  background: #08736a;
+  clip-path: polygon(0 100%, 0 37%, 28% 23%, 28% 100%, 36% 100%, 36% 14%, 64% 0,
+    64% 100%, 72% 100%, 72% 43%, 100% 56%, 100% 100%);
+}
+
+p {
+  font-weight: 800;
+  letter-spacing: .2em;
+  margin: 1.25rem 0 .5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.75rem);
+  text-wrap: balance;
+}
+
+button {
+  margin-top: 2rem;
+  border: 1px solid #99c2bb;
+  border-radius: 2rem;
+  color: #04635c;
+  background: white;
+  padding: .6rem 1.5rem;
+  min-height: 44px;
+  cursor: pointer;
+  font: inherit;
+}
+
+button:hover {
+  background: #e4f2ef;
+}

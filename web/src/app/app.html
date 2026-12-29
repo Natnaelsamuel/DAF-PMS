@@ -1,0 +1,8 @@
+<main>
+  <span class="mark" aria-hidden="true"></span>
+  <p>{{ text().brand }}</p>
+  <h1>{{ text().title }}</h1>
+  <button type="button" [lang]="alternate()" (click)="language.set(alternate())">
+    {{ text().language }}
+  </button>
+</main>
