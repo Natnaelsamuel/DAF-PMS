@@ -1,15 +1,15 @@
 # DAF Property Management System: Project Document
 
-Draft 0.6 · 29 December 2026 · For management review
+Draft 0.7 · 29 December 2026 · For management review
 
 | Document control |  |
 | --- | --- |
-| Version | 0.6 (proposed revision of draft 0.5) |
+| Version | 0.7 (proposed revision of draft 0.6) |
 | Audience | Supervisor, Chief Executive Officer, client |
 | Classification | Confidential |
 | Approval | Pending for this revision. See section 24. |
 
-This revision clarifies billing without a lease, module responsibilities and delivery milestones. The [review checklist](READINESS.md) identifies decisions still needed and examples for acceptance testing.
+This revision defines company self-registration, DAFTech approval and the first organization administrator. The [review checklist](READINESS.md) identifies decisions still needed and examples for acceptance testing.
 
 ## 1. Executive summary
 
@@ -92,12 +92,14 @@ Baselines and targets will be agreed with the client before the pilot.
 
 Platform, subscriptions, access control, property portfolio, ownership and occupancy, leasing, billing and manual payments, finance, HR and payroll, utility management, maintenance, vendor management, document management, notifications and reports. The web interface works on phones and is available in English and Amharic. Section 11 divides delivery among three workstreams.
 
+**Company onboarding is part of Release 1.** A company representative submits a registration for DAFTech to review. On approval, the verified representative who submitted it becomes the first administrator of that organization. The administrator can then configure the organization and invite staff. Property managers add properties, buildings, floors and units in Phase 2.
+
 ### Proposed for a later release
 
 - Inventory, warehousing and full procurement
 - Owner statements and hardware integration
 - Advanced technical operations (incidents, warranties, inspections)
-- Public property listing website
+- Public rental marketplace, public organization listing pages and rental applications through those pages. Release 1 retains internal unit photos, applications and reservations.
 - Direct bank disbursement integration
 - Native mobile apps
 - Fiscal machine or e-invoicing integration (confirm first whether the law requires it from day one)
@@ -197,7 +199,10 @@ A feature is done when it is reviewed, tested, translated where needed, document
 
 | User | Main activities |
 | --- | --- |
-| Platform administrator and support | Manage organizations and assist users |
+| Company representative | Submit the company registration and complete verification |
+| Authorized DAFTech reviewer | Review company registrations and record approval or rejection |
+| Organization administrator | Configure the approved organization, manage staff and assign permitted roles |
+| Platform administrator and support | Manage organizations and assist users with explicit permissions |
 | Property owner | View portfolio, income and reports |
 | Property administrator and manager | Run properties, leases and approvals |
 | Finance staff | Billing, payments, accounting, reports |
@@ -229,6 +234,7 @@ Permission to view the portfolio differs from ownership of an individual unit. A
 
 | Process | Main steps | Result |
 | --- | --- | --- |
+| Company registration | Company submits, representative is verified, DAFTech reviews | Approval gives the submitting representative administrator access within that organization only |
 | Leasing | Application, review, offer, acceptance, payment confirmation, approval, move-in | Active lease and occupied unit |
 | Billing and payment | Charge, invoice, offline payment, proof upload or cash entry, finance approval, receipt, ledger posting | Settled and traceable balance |
 | Utility billing | Reading, validation, calculation, payer identification, approval, invoicing | Charge on the responsible party’s account |
@@ -249,6 +255,7 @@ Permission to view the portfolio differs from ownership of an individual unit. A
 | UC-07 | Run payroll | HR and Finance | Attendance and leave complete | Approved payslips and ledger posting | Errors block approval |
 | UC-08 | Bill a unit without a lease | Authorized staff | Approved charge and identified payer for the unit, type and period | Finance accepts the charge for the responsible party | A conflicting retry is rejected |
 | UC-09 | Change a payer | Property manager | New responsibility has an effective date | Payer history remains available | Overlapping responsibility for the same unit and charge type is refused |
+| UC-10 | Approve a company registration | Authorized DAFTech reviewer | Pending submission tied to a verified representative | One organization is activated with the submitter as its first administrator | An unverified submission cannot be approved. Rejection grants no access. |
 
 UC-06 describes the rental case. Eligibility and confirmation for owners and residents without leases remain open. UC-09 leaves the rule for splitting a billing period to the client and Finance.
 
@@ -363,6 +370,7 @@ Standard columns listed in 10.1 are not repeated. FK denotes a related record. W
 
 | Table | Main columns | Rules |
 | --- | --- | --- |
+| CompanyRegistrations | Company details, SubmitterId, VerificationStatus, ReviewStatus, ReviewedBy, ReviewedAt, ResultingOrganizationId | Preserve the original submitter. Only an approved registration can grant organization membership. |
 | Organizations | Name, TIN, Status, Settings | TIN unique |
 | Users | OrganizationId, Email, PasswordHash, Status | Organization membership and email uniqueness policy pending review. Platform users have no organization. |
 | Roles, Permissions | Name, Code | Role names unique per organization |
@@ -516,13 +524,15 @@ As the earlier requirements specify, files are stored in SQL Server. Database gr
 
 | ID | Area | The system shall |
 | --- | --- | --- |
-| SA-01 | Onboarding | Create an organization and its first administrator |
+| SA-01 | Onboarding | Accept company self-registration. On DAFTech approval, grant the first organization administrator role to the verified representative who submitted the registration. |
 | SA-02 | Subscription | Manage plans, limits, status and renewal dates |
 | SA-03 | Suspension | Restrict a lapsed organization without deleting its data |
 | SA-04 | Building type | Record a type for each building and a use for each unit |
 | SA-05 | Parties | Record people and companies as owners, renters or residents, with dates |
 | SA-06 | Billing responsibility | Set who pays each charge type for a unit, with or without a lease |
 | SA-07 | Committee | Give a condominium committee management access limited to its building |
+
+**Registration and approval.** A pending registration grants no organization permissions. The reviewer approves or rejects the company. The system derives the first administrator from the original verified submission. Neither the reviewer nor the applicant can substitute a different account in the approval request. Approval must create the organization membership and initial role together, exactly once, even if two reviewers act concurrently. Record the decision in the audit history. Verification and approval are distinct from payment confirmation and subscription rules.
 
 ## 13. Functional requirements: Finance (Workstream B)
 
@@ -757,7 +767,7 @@ The [decision checklist](READINESS.md#decisions-by-task) groups these questions 
 
 ## 24. Approval
 
-Signature confirms agreement with the scope and direction in this document. It does not approve a budget or delivery date. The preparer’s recorded decision below applies to draft 0.5 only. Draft 0.6 awaits review.
+Signature confirms agreement with the scope and direction in this document. It does not approve a budget or delivery date. The preparer’s recorded decision below applies to draft 0.5 only. Draft 0.7 awaits review.
 
 | Role | Name | Decision | Signature | Date |
 | --- | --- | --- | --- | --- |
