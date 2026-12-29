@@ -4,9 +4,9 @@ Use this alongside [project draft 0.6](PROJECT.md) and the engineering phase fil
 
 ## Before repository setup
 
-P0-T1 is awaiting approval. The current direction is local SQL Server without Docker. Reserve a separate test database and confirm the instance and authentication method before connecting. Never point tests at a shared developer or production database.
+P0-T1 uses the local SQL Server default instance with Windows Authentication and a database named `dafpms`. The integration check is read-only. Never point tests at a shared developer or production database.
 
-The setup review covers the .NET 10 SDK alongside .NET 11, pinned dependencies and access to the health endpoint. The default rule requires explicit permission. Public access would need an approved exception. Decisions about subscriptions, proration and maintenance can wait until the affected tasks.
+The [setup guide](../README.md) covers the .NET 10 SDK alongside .NET 11, pinned dependencies and the protected health endpoint. Decisions about subscriptions, proration and maintenance can wait until the affected tasks.
 
 ## Decisions by task
 

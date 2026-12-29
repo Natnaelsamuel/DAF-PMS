@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>DafPms.Host</RootNamespace>
+    <UserSecretsId>dafpms-host-local</UserSecretsId>
+  </PropertyGroup>
+</Project>

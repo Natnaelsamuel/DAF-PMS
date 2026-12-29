@@ -1,0 +1,27 @@
+# .NET and local tooling
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+.idea/
+.vscode/
+*.suo
+*.user
+*.log
+*.trx
+artifacts/
+coverage/
+# Angular and npm
+node_modules/
+.angular/
+dist/
+# Machine-specific configuration and secrets
+.env
+.env.*
+**/appsettings.Local.json
+*.pfx
+*.pem
+*.key
+*.bak
+*.mdf
+*.ldf
