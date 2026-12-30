@@ -40,6 +40,15 @@ public class SwaggerTests : IClassFixture<WebApplicationFactory<Program>>
             Assert.True(operation.GetProperty("responses").TryGetProperty("403", out _));
         }
 
+        foreach (var prefix in new[] { "/api/v1/roles", "/api/v1/staff-roles" })
+        {
+            var operations = paths.EnumerateObject().Where(path => path.Name.StartsWith(prefix, StringComparison.Ordinal))
+                .SelectMany(path => path.Value.EnumerateObject()).ToArray();
+            Assert.Equal(6, operations.Length);
+            Assert.All(operations, operation =>
+                Assert.True(operation.Value.GetProperty("security")[0].TryGetProperty("Bearer", out _)));
+        }
+
         var login = paths.GetProperty(auth + "login").GetProperty("post");
         var example = login.GetProperty("requestBody").GetProperty("content").GetProperty("application/json")
             .GetProperty("example");

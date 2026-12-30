@@ -7,7 +7,8 @@
 | P0-T2 | Merged | task/P0-T2-automation | Codex | PR #3 merged | [Hosted checks passed on main](https://github.com/Natnaelsamuel/DAF-PMS/actions/runs/52494579678). |
 | DOC-02 | Merged | task/DOC-02-company-onboarding | Codex | PR #4 merged | [Project draft 0.7](PROJECT.md) and [Phase 1 onboarding](phases/phase-1.md). Planning only. |
 | P1-T1 | Merged | task/P1-T1-organization-isolation | Codex | PR #5 merged | [Organization isolation](../README.md#organization-isolation) for requests, jobs and EF Core. |
-| P1-T2 | Ready for review | task/P1-T2-sign-in | Codex | Pending | [Sign-in API](../README.md#sign-in-api), environment settings, first Platform migration and one-time administrator setup. |
+| P1-T2 | Merged | task/P1-T2-sign-in | Codex | PR #6 merged | [Sign-in API](../README.md#sign-in-api), environment settings, first Platform migration and one-time administrator setup. |
+| P1-T3 | Ready for review | task/P1-T3-roles-permissions | Codex | Pending | [Company and DAFTech roles](../README.md#roles-and-permissions), permission catalog, endpoint checks and session revocation. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -21,6 +22,8 @@
 | 2026-12-30 | Require a single verified login email across the platform. Allow several memberships with one authorized organization per session. | Recovery applies to the whole account. A membership ID only selects a grant belonging to the signed-in account. |
 | 2026-12-30 | Verify the original company representative by email. | Verification by itself grants no role. Company registration, submitter binding and approval belong to P1-T7. |
 | 2026-12-30 | Require the first DAFTech administrator to verify a code and replace the temporary password. | Development writes codes outside Git in the Windows user profile. Real delivery is disabled. This account has no company membership. |
+| 2026-12-30 | Allow multiple roles per company membership. Combine permissions only within the active organization. | One account may have different responsibilities across companies. |
+| 2026-12-30 | Separate DAFTech roles from company roles. Keep support access disabled. | Only authorized platform staff can manage staff roles. Company support requires a separate approved and audited workflow. |
 
 ## P0-T1 verification
 
@@ -48,6 +51,13 @@
 - Applied `InitialIdentity` to local `localhost/dafpms` with Windows Authentication. EF reported no pending model changes. The platform schema contained 8 application tables, the migration history and 0 accounts. No startup migration or default account.
 - Rollback-only SQL Server tests covered the one-time administrator, verified sign-in, forced password change, grant isolation, expiry, replay, logout, recovery, lockout, rate limiting, role-change and disable transitions, duplicate setup and stale writes. Temporary schemas rolled back.
 - The command refused invalid configuration. Successful setup used synthetic credentials and a test delivery sink. The development pickup writer was checked in a temporary folder. Hosted CI and real delivery were not run. P1-T3 must call the role-change transition when updating assignments. The Angular sign-in UI remains P1-T5.
+
+## P1-T3 verification
+
+- Locked restore passed. Build had 0 warnings and 0 errors. All 83 .NET tests passed with 0 skipped. Angular lint, 1 test and the production build passed. NuGet reported no vulnerable packages across 7 projects and npm reported 0 vulnerabilities.
+- Applied `StaffRoles` then `CompanyRoles` to `localhost/dafpms`. Both EF models matched the migrations. The first migration requires a fresh sign-in for an existing bootstrap administrator. The second enforces organization and membership references with composite foreign keys.
+- SQL Server integration tests covered multiple roles, company boundaries, equivalent missing and foreign responses, staff-only access, prohibited self-edits and delegation, stale versions, duplicate names, idempotent writes and session revocation. Temporary schemas remaining after the tests were 0.
+- Tests enumerated the API routes against registered permission policies and the six reviewed anonymous sign-in operations. Swagger documented all 12 role operations with bearer authorization. Hosted CI is pending. Account provisioning and first company administrator approval remain P1-T4 and P1-T7 respectively.
 
 ## Open questions
 

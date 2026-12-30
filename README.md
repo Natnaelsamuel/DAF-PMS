@@ -1,6 +1,6 @@
 # DAF Property Management System
 
-The ASP.NET Core API includes Platform sign-in, shared organization interfaces and EF Core isolation rules. The standalone Angular page switches between English and Amharic. The sign-in UI is planned for P1-T5.
+The ASP.NET Core API includes Platform sign-in, role management, shared organization interfaces and EF Core isolation rules. The standalone Angular page switches between English and Amharic. The sign-in UI is planned for P1-T5.
 
 ## Local setup on Windows
 
@@ -32,10 +32,13 @@ NuGet versions live in `Directory.Packages.props`. Commit the project lock files
 
 ## Run locally
 
-Apply the reviewed database migration once per local database. Check for any local connection override first. Startup never runs migrations.
+Apply both sets of migrations in order on local `dafpms`. The company role assignments reference the account directory. Startup never runs migrations. The staff migration requires existing bootstrap administrators to sign in again.
 
 ```powershell
-dotnet ef database update --project src/Modules/Platform --startup-project src/Host --context IdentityDatabase -- --environment Development
+$localDb = 'Server=localhost;Database=dafpms;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
+dotnet ef database update --project src/Modules/Platform --startup-project src/Host --context IdentityDatabase --connection $localDb -- --environment Development
+if ($LASTEXITCODE -ne 0) { throw 'Identity migration failed' }
+dotnet ef database update --project src/Modules/Platform --startup-project src/Host --context CompanyRolesDatabase --connection $localDb -- --environment Development
 ```
 
 Start the API from the repository root.
@@ -110,9 +113,33 @@ Start the Host and send JSON to `http://localhost:5080/api/v1/auth` on the same 
 | `/reset-password` | `email`, `code`, `newPassword` | 204 revokes all sessions. Request a new code after a rejected password. |
 | GET `/memberships?page=1` | None | Protected. Up to 50 membership IDs for the signed-in company user. Pass one at login for that organization. |
 
-For the first administrator, follow the first three rows in order. The temporary session permits password change and logout only. Sign in again, then use the new access token on `GET /health`. Company approval and role management are separate tasks. Role assignments must call `Account.RolesChanged()` in the same transaction. Disabling an account and changing its password also invalidate its sessions.
+For the first administrator, follow the first three rows in order. The temporary session permits password change and logout only. Sign in again, then use the new access token on `GET /health`. Disabling an account or changing its password invalidates its sessions.
 
 Defaults are 10 minutes per access token and 7 days per session. Codes expire after 15 minutes or 5 attempts. Five failed password attempts lock sign-in for 15 minutes. The API limits the sign-in route group to 20 requests per minute per source IP.
+
+### Roles and permissions
+
+Use [Swagger](http://localhost:5080/swagger) with the access token from a fresh login. The first DAFTech administrator has the four explicit staff permissions. Try `GET /api/v1/staff-roles/permissions` for 200 and `GET /api/v1/roles` for 403. To create a staff role, send the following JSON to `POST /api/v1/staff-roles`.
+
+```json
+{ "name": "Health monitor", "permissions": ["platform.health.read"] }
+```
+
+Expect 200 and a role ID and version. Repeating the same name returns 409. Roles do not confer access until assigned. User provisioning comes in P1-T4 and the first company administrator is assigned at approval in P1-T7.
+
+Both route groups support the same operations. The base path `/api/v1/roles` uses membership IDs in the active organization. The base path `/api/v1/staff-roles` uses DAFTech staff account IDs. Company permissions never transfer across companies and staff roles give no company access.
+
+| Method and path relative to the base | Behavior |
+|---|---|
+| GET `/permissions` | List the caller's delegable codes for this scope. |
+| GET `/?page=1` | List up to 50 roles ordered by normalized name and ID. |
+| POST `/` | Create a role with a name and an array of permission codes. |
+| PUT `/{id}` | Send name, permissions and the latest version. A stale version returns 409. |
+| PUT or DELETE `/{id}/members/{memberId}` | Assign or revoke one role. Both return 204 on success. |
+
+Permissions combine across roles in the active membership. You cannot change your own assignments, edit a role assigned to you, or delegate permissions you lack. Foreign and missing IDs return 404. Role edits and assignment changes invalidate affected accounts' sessions in the same transaction. Repeated identical requests preserve sessions.
+
+Define permission codes in [Permissions.cs](src/Modules/Platform/Features/Permissions.cs). Every API route needs a policy from this catalog or a reviewed method and path in [PermissionTests.cs](tests/Integration/PermissionTests.cs). The fallback policy denies access.
 
 ## Verify
 

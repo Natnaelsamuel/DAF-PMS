@@ -13,7 +13,7 @@ The [setup guide](../README.md) covers the .NET 10 SDK alongside .NET 11, pinned
 | When | Who should review | Decision and example to supply |
 | --- | --- | --- |
 | Phase 0 agreements | Management and workstream leads | Confirm release scope, condominium rollout, later features, hosting and data location. Name approvers for Finance, HR and Utility. |
-| P1-T3 | Core and client | Sign-in and recovery use one verified email across organizations. Specify who may use support access and what is audited. |
+| P1-T3 | Core and client | Combine roles per active membership. DAFTech staff have no company access. Before enabling support, agree on who authorizes it, the permitted scope and the audit record. |
 | P1-T7 | Core and DAFTech | Require a verified email for the original submitter. Bind the application to that account and grant the first organization administrator role only at approval. |
 | P1-T5 | Client and Core | Confirm calendar display and input, fiscal-year needs and who reviews Amharic labels. Show the same date in both languages. |
 | P1-T7 | Management, Core and Finance | For each plan, supply limits and describe what remains available at expiry, during any grace period, after suspension and after payment correction. |

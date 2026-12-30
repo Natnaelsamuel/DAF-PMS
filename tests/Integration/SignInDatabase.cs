@@ -37,6 +37,13 @@ internal sealed class SignInDatabase : WebApplicationFactory<Program>, ICodeDeli
         await _connection.OpenAsync(ct);
         _transaction = (SqlTransaction)await _connection.BeginTransactionAsync(ct);
         await using var db = Open();
+        await ApplyAsync(db, ct);
+        await using var company = new CompanyDatabases(db, [_schema]).Open(new RoleScope(Guid.NewGuid()));
+        await ApplyAsync(company, ct);
+    }
+
+    private async Task ApplyAsync(DbContext db, CancellationToken ct)
+    {
         var script = db.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.NoTransactions);
         foreach (var batch in Regex.Split(_schema.Redirect(script), @"(?m)^GO\s*$"))
         {
@@ -58,10 +65,14 @@ internal sealed class SignInDatabase : WebApplicationFactory<Program>, ICodeDeli
         return db;
     }
 
+    public CompanyRolesDatabase OpenCompany(IdentityDatabase db, Guid organization) =>
+        new CompanyDatabases(db, [_schema]).Open(new RoleScope(organization));
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
         builder.ConfigureServices(services =>
         {
             services.AddScoped(_ => Open());
+            services.AddSingleton<IInterceptor>(_schema);
             services.AddSingleton<ICodeDelivery>(this);
             services.AddSingleton<TimeProvider>(Clock);
         });
