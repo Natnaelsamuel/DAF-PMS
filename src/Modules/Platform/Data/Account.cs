@@ -5,16 +5,18 @@ namespace DafPms.Modules.Platform.Data;
 internal sealed class Account : IdentityUser<Guid>
 {
     public bool IsBootstrapAdministrator { get; private set; }
+    public bool IsPlatformStaff { get; private set; }
     public bool MustChangePassword { get; private set; }
     public bool Disabled { get; private set; }
     public byte[] Version { get; private set; } = null!;
 
-    public static Account Register(string email, bool bootstrap = false) => new()
+    public static Account Register(string email, bool bootstrap = false, bool platformStaff = false) => new()
     {
         Id = Guid.NewGuid(),
         UserName = email,
         Email = email,
         IsBootstrapAdministrator = bootstrap,
+        IsPlatformStaff = bootstrap || platformStaff,
         MustChangePassword = bootstrap
     };
 
