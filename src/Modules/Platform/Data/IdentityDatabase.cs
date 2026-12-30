@@ -29,6 +29,20 @@ internal sealed class IdentityDatabase(DbContextOptions<IdentityDatabase> option
         grant.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId);
         grant.HasAlternateKey(x => new { x.AccountId, x.Id });
         grant.HasIndex(x => new { x.AccountId, x.OrganizationId }).IsUnique();
+        grant.HasIndex(x => new { x.OrganizationId, x.Id }).IsUnique();
+
+        var roles = model.Entity<StaffRole>();
+        roles.ToTable("StaffRoles");
+        roles.Property(x => x.Name).HasMaxLength(100);
+        roles.Property(x => x.NormalizedName).HasMaxLength(100);
+        roles.HasIndex(x => x.NormalizedName).IsUnique();
+        roles.Property(x => x.Version).IsRowVersion();
+
+        var assignments = model.Entity<StaffAssignment>();
+        assignments.ToTable("StaffRoleAssignments");
+        assignments.HasKey(x => new { x.RoleId, x.MemberId });
+        assignments.HasOne<StaffRole>().WithMany().HasForeignKey(x => x.RoleId).OnDelete(DeleteBehavior.Restrict);
+        assignments.HasOne<Account>().WithMany().HasForeignKey(x => x.MemberId).OnDelete(DeleteBehavior.Restrict);
 
         var session = model.Entity<Session>();
         session.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId);

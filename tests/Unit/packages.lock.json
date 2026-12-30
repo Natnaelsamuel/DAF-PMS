@@ -414,11 +414,19 @@
         "dependencies": {
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.16, )",
-          "Shared": "[1.0.0, )"
+          "Shared": "[1.0.0, )",
+          "Shared.Data": "[1.0.0, )"
         }
       },
       "shared": {
         "type": "Project"
+      },
+      "shared.data": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.16, )",
+          "Shared": "[1.0.0, )"
+        }
       },
       "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
         "type": "CentralTransitive",

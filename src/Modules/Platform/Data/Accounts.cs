@@ -150,7 +150,7 @@ internal sealed class Accounts(IdentityDatabase db, UserManager<Account> users, 
                 return null;
             }
 
-            if (grant.HasValue && (account.MustChangePassword || account.IsBootstrapAdministrator ||
+            if (grant.HasValue && (account.MustChangePassword || account.IsPlatformStaff ||
                 !await db.Grants.AnyAsync(g => g.AccountId == account.Id && g.Id == grant, ct)))
             {
                 return null;

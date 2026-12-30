@@ -58,7 +58,7 @@ app.UseAuthorization();
 app.MapPlatform();
 
 app.MapGet("/health", () => TypedResults.Ok(new HealthResponse("healthy")))
-    .WithTags("Health").WithSummary("Check host health with platform.health.read")
+    .WithTags("Health").WithSummary($"Check host health with {HealthAccess.Permission}")
     .RequireAuthorization(HealthAccess.Permission);
 
 app.Run();

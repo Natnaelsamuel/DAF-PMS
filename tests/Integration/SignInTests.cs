@@ -108,11 +108,11 @@ public sealed partial class SignInTests : IAsyncLifetime
             new Dictionary<string, string?> { ["Bootstrap:Email"] = email, ["Bootstrap:Password"] = password })
             .Build(), Ct);
 
-    private async Task<Guid> RegisterAsync(string email, string password, bool verified = true)
+    private async Task<Guid> RegisterAsync(string email, string password, bool verified = true, bool staff = false)
     {
         await using var scope = _site.Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<Account>>();
-        var account = Account.Register(email);
+        var account = Account.Register(email, platformStaff: staff);
         account.EmailConfirmed = verified;
         Assert.True((await users.CreateAsync(account, password)).Succeeded);
         await scope.ServiceProvider.GetRequiredService<IdentityDatabase>().SaveChangesAsync(Ct);

@@ -12,10 +12,6 @@ internal sealed class SessionAuthentication(IOptionsMonitor<AuthenticationScheme
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string NameOfScheme = "Bearer";
-    public const string Change = "platform.password.change";
-    public const string Logout = "platform.session.end";
-    public const string Memberships = "platform.membership.list";
-    public const string Health = "platform.health.read";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -34,17 +30,21 @@ internal sealed class SessionAuthentication(IOptionsMonitor<AuthenticationScheme
         var identity = new ClaimsIdentity(NameOfScheme);
         identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, user.AccountId.ToString()));
         identity.AddClaim(new Claim("sid", user.SessionId.ToString()));
-        identity.AddClaim(new Claim("permission", Change));
-        identity.AddClaim(new Claim("permission", Logout));
+        identity.AddClaim(new Claim("permission", Permissions.ChangePassword));
+        identity.AddClaim(new Claim("permission", Permissions.Logout));
         if (!user.MustChangePassword)
         {
-            if (user.PlatformAdministrator)
+            foreach (var code in user.Granted)
             {
-                identity.AddClaim(new Claim("permission", Health));
+                identity.AddClaim(new Claim("permission", code));
+            }
+            if (user.PlatformStaff)
+            {
+                identity.AddClaim(new Claim("platform_staff", "true"));
             }
             else
             {
-                identity.AddClaim(new Claim("permission", Memberships));
+                identity.AddClaim(new Claim("permission", Permissions.Memberships));
                 if (user.OrganizationId is { } organization)
                 {
                     identity.AddClaim(new Claim("organization_id", organization.ToString()));

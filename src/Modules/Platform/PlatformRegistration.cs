@@ -18,7 +18,7 @@ namespace DafPms.Modules.Platform;
 
 public static class PlatformRegistration
 {
-    public const string HealthPermission = SessionAuthentication.Health;
+    public const string HealthPermission = Permissions.Health;
 
     public static void AddPlatform(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
@@ -45,6 +45,10 @@ public static class PlatformRegistration
         services.AddSingleton<ICodeDelivery>(new LocalCodes(env.IsDevelopment(),
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
         services.AddScoped<SignIn>();
+        services.AddScoped<CompanyDatabases>();
+        services.AddScoped<RoleAccess>();
+        services.AddScoped<IRoleStore, RoleStore>();
+        services.AddScoped<RoleManagement>();
         services.AddScoped<IAccounts, Accounts>();
         services.AddScoped<Sessions>();
         services.AddScoped<ISessions>(provider => provider.GetRequiredService<Sessions>());
@@ -52,11 +56,21 @@ public static class PlatformRegistration
         services.AddAuthentication(SessionAuthentication.NameOfScheme)
             .AddScheme<AuthenticationSchemeOptions, SessionAuthentication>(SessionAuthentication.NameOfScheme, null);
         var auth = services.AddAuthorizationBuilder();
-        foreach (var permission in new[] { SessionAuthentication.Change, SessionAuthentication.Logout,
-                     SessionAuthentication.Memberships })
+        foreach (var permission in Permissions.All.Where(code => code != HealthPermission))
         {
-            auth.AddPolicy(permission, policy => policy.RequireAuthenticatedUser()
-                .RequireClaim("permission", permission).RequireClaim("sid").RequireClaim(System.Security.Claims.ClaimTypes.NameIdentifier));
+            auth.AddPolicy(permission, policy =>
+            {
+                policy.RequireAuthenticatedUser().RequireClaim("permission", permission)
+                    .RequireClaim("sid").RequireClaim(System.Security.Claims.ClaimTypes.NameIdentifier);
+                if (Permissions.Company.Contains(permission))
+                {
+                    policy.RequireClaim("organization_id");
+                }
+                if (Permissions.Staff.Contains(permission))
+                {
+                    policy.RequireClaim("platform_staff", "true");
+                }
+            });
         }
 
         services.AddRateLimiter(options =>
@@ -72,7 +86,11 @@ public static class PlatformRegistration
         });
     }
 
-    public static void MapPlatform(this IEndpointRouteBuilder routes) => SignInRoutes.Map(routes);
+    public static void MapPlatform(this IEndpointRouteBuilder routes)
+    {
+        SignInRoutes.Map(routes);
+        RoleRoutes.Map(routes);
+    }
 
     public static async Task<bool> BootstrapAdministratorAsync(this IServiceProvider services,
         IConfiguration config, CancellationToken ct)

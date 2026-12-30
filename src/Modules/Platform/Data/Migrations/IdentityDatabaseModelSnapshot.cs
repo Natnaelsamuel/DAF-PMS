@@ -50,6 +50,9 @@ namespace DafPms.Modules.Platform.Data.Migrations
                     b.Property<bool>("IsBootstrapAdministrator")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsPlatformStaff")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
@@ -126,6 +129,9 @@ namespace DafPms.Modules.Platform.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId", "OrganizationId")
+                        .IsUnique();
+
+                    b.HasIndex("OrganizationId", "Id")
                         .IsUnique();
 
                     b.ToTable("Grants", "platform");
@@ -238,6 +244,55 @@ namespace DafPms.Modules.Platform.Data.Migrations
                     b.ToTable("Spent", "platform");
                 });
 
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.StaffAssignment", b =>
+                {
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("RoleId", "MemberId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("StaffRoleAssignments", "platform");
+                });
+
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.StaffRole", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.PrimitiveCollection<string>("Permissions")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("StaffRoles", "platform");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -341,6 +396,21 @@ namespace DafPms.Modules.Platform.Data.Migrations
                         .WithMany()
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.StaffAssignment", b =>
+                {
+                    b.HasOne("DafPms.Modules.Platform.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DafPms.Modules.Platform.Domain.StaffRole", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
