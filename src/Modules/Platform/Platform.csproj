@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DafPms.Modules.Platform</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <ProjectReference Include="../../Shared/Shared.csproj" />
+    <InternalsVisibleTo Include="Architecture" />
+    <InternalsVisibleTo Include="Integration" />
+    <InternalsVisibleTo Include="Unit" />
+  </ItemGroup>
+</Project>

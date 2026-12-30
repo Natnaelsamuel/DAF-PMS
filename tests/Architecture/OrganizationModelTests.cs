@@ -1,4 +1,7 @@
 using System.Reflection;
+using DafPms.Modules.Platform.Data;
+using DafPms.Modules.Platform.Domain;
+using Microsoft.AspNetCore.Identity;
 using DafPms.Shared;
 using DafPms.Shared.Data;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +17,12 @@ public class OrganizationModelTests
             .Where(type => !type.IsAbstract && typeof(DbContext).IsAssignableFrom(type));
         foreach (var type in contexts)
         {
+            if (type == typeof(IdentityDatabase))
+            {
+                CheckIdentityModel();
+                continue;
+            }
+
             Assert.True(typeof(OrganizationDbContext).IsAssignableFrom(type),
                 $"{type.FullName} must derive from OrganizationDbContext.");
             var builderType = typeof(DbContextOptionsBuilder<>).MakeGenericType(type);
@@ -22,6 +31,22 @@ public class OrganizationModelTests
             using var db = (DbContext)Activator.CreateInstance(type, builder.Options, new ModelScope())!;
             // Validate every mapped type, including those discovered via navigations.
             _ = db.Model;
+        }
+    }
+
+    private static void CheckIdentityModel()
+    {
+        using var db = new IdentityDatabase(new DbContextOptionsBuilder<IdentityDatabase>().UseSqlServer().Options);
+        Type[] reviewed = [typeof(Account), typeof(LoginGrant), typeof(Session), typeof(SpentRefresh),
+            typeof(EmailChallenge), typeof(IdentityUserClaim<Guid>), typeof(IdentityUserLogin<Guid>),
+            typeof(IdentityUserToken<Guid>)];
+        var entities = db.Model.GetEntityTypes().ToArray();
+        Assert.Equal(reviewed.Length, entities.Length);
+        foreach (var entity in entities)
+        {
+            Assert.Contains(entity.ClrType, reviewed);
+            Assert.False(typeof(IOrganizationOwned).IsAssignableFrom(entity.ClrType));
+            Assert.Equal("platform", entity.GetSchema());
         }
     }
 

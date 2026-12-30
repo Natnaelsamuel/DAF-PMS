@@ -4,6 +4,8 @@
     <UserSecretsId>dafpms-host-local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Modules/Platform/Platform.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <ProjectReference Include="../Shared/Shared.csproj" />
   </ItemGroup>
 </Project>
