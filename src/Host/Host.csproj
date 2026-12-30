@@ -3,4 +3,7 @@
     <RootNamespace>DafPms.Host</RootNamespace>
     <UserSecretsId>dafpms-host-local</UserSecretsId>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Shared/Shared.csproj" />
+  </ItemGroup>
 </Project>
