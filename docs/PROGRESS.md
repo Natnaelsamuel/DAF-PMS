@@ -43,7 +43,8 @@
 
 ## P1-T2 verification
 
-- Locked restore passed. Build had 0 warnings and 0 errors. All 74 .NET tests passed with 0 skipped. Angular lint, 1 test and the production build passed. NuGet reported no vulnerable packages in 7 projects and npm reported 0 vulnerabilities.
+- Locked restore passed. Build had 0 warnings and 0 errors. All 76 .NET tests passed with 0 skipped. Angular lint, 1 test and the production build passed. NuGet reported no vulnerable packages in 7 projects and npm reported 0 vulnerabilities.
+- Added [Swagger UI](../README.md#manual-testing-with-swagger) for manual testing in Development with Swashbuckle.AspNetCore 11.0.1. Chrome rendered 10 operations, Authorize and 4 protected routes. Integration tests verified the bearer scheme, login example and absence of Swagger in a simulated Staging host.
 - Applied `InitialIdentity` to local `localhost/dafpms` with Windows Authentication. EF reported no pending model changes. The platform schema contained 8 application tables, the migration history and 0 accounts. No startup migration or default account.
 - Rollback-only SQL Server tests covered the one-time administrator, verified sign-in, forced password change, grant isolation, expiry, replay, logout, recovery, lockout, rate limiting, role-change and disable transitions, duplicate setup and stale writes. Temporary schemas rolled back.
 - The command refused invalid configuration. Successful setup used synthetic credentials and a test delivery sink. The development pickup writer was checked in a temporary folder. Hosted CI and real delivery were not run. P1-T3 must call the role-change transition when updating assignments. The Angular sign-in UI remains P1-T5.

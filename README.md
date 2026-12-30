@@ -84,6 +84,17 @@ try {
 
 The command refuses a second bootstrap account. Development writes only the code to `%LOCALAPPDATA%\DAF-PMS\pickup\verify-*.txt` or `reset-*.txt`. Use the newest file for your request, then remove it. No real email is sent. Outside Development, delivery and bootstrap are disabled pending an approved delivery service.
 
+### Manual testing with Swagger
+
+Run `dotnet run --project src/Host` and open [Swagger UI](http://localhost:5080/swagger). Development serves both the UI and its [OpenAPI document](http://localhost:5080/swagger/v1/swagger.json). **Try it out** sends real requests to your local API. Keep the browser on your own machine.
+
+1. Expand `GET /health`, click **Try it out**, then **Execute**. Expect 401 before sign-in.
+2. For a new administrator, run the [one-time setup](#first-daftech-administrator) first. Execute `POST /api/v1/auth/verify-email` with your email and the local verification code. Expect 204.
+3. Execute `POST /api/v1/auth/login` with your email and password. Leave `membershipId` out for the platform administrator.
+4. Copy the returned `accessToken`. Click **Authorize**, paste the token alone, click **Authorize**, then **Close**. Swagger supplies the Bearer prefix.
+5. If `mustChangePassword` is true, execute `POST /api/v1/auth/change-password`. Sign in again, clear the old token in **Authorize** and enter the new token. Repeat `GET /health` for a 200 response as the platform administrator.
+6. Use `POST /api/v1/auth/logout` to end the server session. Swagger's own **Logout** button only clears the browser's authorization.
+
 ### Sign-in API
 
 Start the Host and send JSON to `http://localhost:5080/api/v1/auth` on the same machine. Use HTTPS for deployed traffic. All paths below use POST unless marked GET. For protected calls set `Authorization: Bearer <accessToken>`.

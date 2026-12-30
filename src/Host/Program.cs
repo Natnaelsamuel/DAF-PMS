@@ -6,6 +6,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOrganizationScopes();
 builder.Services.AddPlatform(builder.Configuration, builder.Environment);
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddLocalSwagger();
+}
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAssertion(_ => false).Build())
@@ -36,6 +40,16 @@ if (args is ["bootstrap-admin"])
 }
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(options =>
+    {
+        options.DocumentTitle = "DAF-PMS API";
+        options.SwaggerEndpoint("./v1/swagger.json", "DAF-PMS v1");
+        options.ConfigObject.ValidatorUrl = null;
+    });
+}
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -43,9 +57,12 @@ app.UseOrganizationScope();
 app.UseAuthorization();
 app.MapPlatform();
 
-app.MapGet("/health", () => TypedResults.Ok(new { status = "healthy" }))
+app.MapGet("/health", () => TypedResults.Ok(new HealthResponse("healthy")))
+    .WithTags("Health").WithSummary("Check host health with platform.health.read")
     .RequireAuthorization(HealthAccess.Permission);
 
 app.Run();
 
 public partial class Program;
+
+internal sealed record HealthResponse(string Status);
