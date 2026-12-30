@@ -3,5 +3,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <ProjectReference Include="../../src/Host/Host.csproj" />
+    <ProjectReference Include="../../src/Shared/Data/Shared.Data.csproj" />
   </ItemGroup>
 </Project>

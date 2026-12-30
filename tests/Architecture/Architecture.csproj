@@ -2,5 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
     <ProjectReference Include="../../src/Shared/Shared.csproj" />
+    <ProjectReference Include="../../src/Shared/Data/Shared.Data.csproj" />
+    <ProjectReference Include="../../src/Modules/*/*.csproj" />
   </ItemGroup>
 </Project>

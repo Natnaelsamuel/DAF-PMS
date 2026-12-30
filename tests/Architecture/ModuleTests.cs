@@ -42,6 +42,10 @@ public class ModuleTests
             var compilation = CSharpCompilation.Create(properties.GetProperty("AssemblyName").GetString()!,
                 sources, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
             violations.AddRange(LayerRules.Violations(module, compilation));
+            if (compilation.GetTypeByMetadataName("Microsoft.EntityFrameworkCore.DbContext") is not null)
+            {
+                OrganizationModelTests.CheckModule(compilation.AssemblyName!);
+            }
         }
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations.Distinct()));
@@ -49,7 +53,7 @@ public class ModuleTests
 
     internal static bool AllowedProject(string relativePath)
     {
-        if (relativePath == "src/Shared/Shared.csproj")
+        if (relativePath is "src/Shared/Shared.csproj" or "src/Shared/Data/Shared.Data.csproj")
         {
             return true;
         }

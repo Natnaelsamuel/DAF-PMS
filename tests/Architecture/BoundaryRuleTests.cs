@@ -8,6 +8,7 @@ public class BoundaryRuleTests
 {
     [Theory]
     [InlineData("src/Shared/Shared.csproj", true)]
+    [InlineData("src/Shared/Data/Shared.Data.csproj", true)]
     [InlineData("src/Modules/Property.Contracts/Property.Contracts.csproj", true)]
     [InlineData("src/Modules/Property/Property.csproj", false)]
     [InlineData("src/Modules/Property/Property.Contracts.csproj", false)]
@@ -44,6 +45,9 @@ public class BoundaryRuleTests
 
     [Theory]
     [InlineData("Domain", "Microsoft.EntityFrameworkCore")]
+    [InlineData("Domain", "DafPms.Shared.Data")]
+    [InlineData("Features", "DafPms.Shared.Data")]
+    [InlineData("Endpoints", "DafPms.Shared.Data")]
     [InlineData("Features", "Microsoft.EntityFrameworkCore")]
     [InlineData("Endpoints", "Microsoft.EntityFrameworkCore")]
     [InlineData("Domain", "Microsoft.AspNetCore.Http")]
