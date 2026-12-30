@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Modules/Platform/Platform.csproj" />
     <Project Path="src/Host/Host.csproj" />
     <Project Path="src/Shared/Shared.csproj" />
     <Project Path="src/Shared/Data/Shared.Data.csproj" />

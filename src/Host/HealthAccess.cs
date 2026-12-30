@@ -4,7 +4,7 @@ namespace DafPms.Host;
 
 public static class HealthAccess
 {
-    public const string Permission = "platform.health.read";
+    public const string Permission = Modules.Platform.PlatformRegistration.HealthPermission;
 
     public static AuthorizationPolicy Policy { get; } = new AuthorizationPolicyBuilder()
         .RequireAuthenticatedUser()

@@ -1,6 +1,6 @@
 # DAF Property Management System
 
-The solution contains an ASP.NET Core host, shared organization interfaces, EF Core isolation rules, three .NET test projects and a standalone Angular application. The web page switches between English and Amharic. Sign-in and business modules are scheduled separately.
+The ASP.NET Core API includes Platform sign-in, shared organization interfaces and EF Core isolation rules. The standalone Angular page switches between English and Amharic. The sign-in UI is planned for P1-T5.
 
 ## Local setup on Windows
 
@@ -14,7 +14,7 @@ If the local database is absent, create it once in SQL Server Management Studio 
 sqlcmd.exe -S localhost -E -C -b -d master -Q "IF DB_ID(N'dafpms') IS NULL EXEC(N'CREATE DATABASE [dafpms]');"
 ```
 
-Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. In addition to checking `DB_NAME()`, they create randomly named fixture tables with real foreign keys, indexes and row versions. The local account needs permission to create tables in this isolated database. Each test rolls back its schema changes and synthetic data together. No production tables, migrations or seed data are required.
+Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. The account needs permission to create tables and schemas in this isolated database. Tests run the Identity migration under random schema names and roll back fixture tables and synthetic data. They also work on an empty `dafpms`.
 
 ## Restore a fresh clone
 
@@ -22,6 +22,7 @@ Run these commands from the repository root in PowerShell.
 
 ```powershell
 dotnet restore --locked-mode
+dotnet tool restore
 Push-Location web
 npm.cmd ci
 Pop-Location
@@ -30,6 +31,12 @@ Pop-Location
 NuGet versions live in `Directory.Packages.props`. Commit the project lock files and `web/package-lock.json` with any approved dependency updates.
 
 ## Run locally
+
+Apply the reviewed database migration once per local database. Check for any local connection override first. Startup never runs migrations.
+
+```powershell
+dotnet ef database update --project src/Modules/Platform --startup-project src/Host --context IdentityDatabase -- --environment Development
+```
 
 Start the API from the repository root.
 
@@ -47,17 +54,65 @@ npm.cmd start
 
 Open [localhost:4200](http://localhost:4200) and use the language button. The page runs independently of the API. Stop each process with Ctrl+C.
 
-`GET /health` checks host liveness. Anonymous calls return HTTP 401 with code `authentication_required`. Signed-in callers without `platform.health.read` receive 403. Only an authorized caller receives 200 with `{"status":"healthy"}`. Until sign-in exists, the integration suite supplies identities in the test server to verify the protected responses.
+`GET /health` checks host liveness. Anonymous calls return HTTP 401 with code `authentication_required`. Signed-in callers without `platform.health.read` receive 403. Only an authorized caller receives 200 with `{"status":"healthy"}`.
 
-## Local secrets
+## Environment configuration
 
-No application secret is required for setup. For future development-only settings, use the Host user-secrets store outside the repository. In PowerShell, set the following variables in your session using the approved configuration key and a value from your local secret manager.
+The Host uses the standard ASP.NET Core providers. Later entries in this list override earlier ones. Never put credentials in Git, command arguments, logs or the Angular bundle.
+
+1. [appsettings.json](src/Host/appsettings.json) sets the sign-in limits. The [Local launch profile](src/Host/Properties/launchSettings.json) selects Development when using `dotnet run`.
+2. [appsettings.Development.json](src/Host/appsettings.Development.json) uses Windows Authentication on `localhost` and database `dafpms`. Other environments must supply `ConnectionStrings__Platform`.
+3. Development user secrets live outside Git at `%APPDATA%\Microsoft\UserSecrets\dafpms-host-local\secrets.json` once created. They are unencrypted.
+4. Process environment variables use double underscores for nested keys, e.g. `SignIn__AccessMinutes`. Restart the Host after changing settings. No `.env` loader is required.
+
+## First DAFTech administrator
+
+From a local PowerShell session after migration, enter the administrator email and a unique temporary password in the prompt. Use 12–256 characters with uppercase, lowercase, a digit and a symbol. The command takes credentials from process configuration. Keep the pickup folder private.
 
 ```powershell
-dotnet user-secrets set $env:DAF_SETTING_KEY $env:DAF_SETTING_VALUE --project src/Host
+$admin = Get-Credential -Message 'DAFTech administrator email and temporary password'
+try {
+    $env:Bootstrap__Email = $admin.UserName
+    $env:Bootstrap__Password = $admin.GetNetworkCredential().Password
+    dotnet run --project src/Host -- bootstrap-admin
+} finally {
+    $env:Bootstrap__Email = $null
+    $env:Bootstrap__Password = $null
+    $admin = $null
+}
 ```
 
-To remove a setting, run `dotnet user-secrets remove $env:DAF_SETTING_KEY --project src/Host`. User secrets are local development storage and are unencrypted. Keep credentials out of source files, browser bundles, logs and Git.
+The command refuses a second bootstrap account. Development writes only the code to `%LOCALAPPDATA%\DAF-PMS\pickup\verify-*.txt` or `reset-*.txt`. Use the newest file for your request, then remove it. No real email is sent. Outside Development, delivery and bootstrap are disabled pending an approved delivery service.
+
+### Manual testing with Swagger
+
+Run `dotnet run --project src/Host` and open [Swagger UI](http://localhost:5080/swagger). Development serves both the UI and its [OpenAPI document](http://localhost:5080/swagger/v1/swagger.json). **Try it out** sends real requests to your local API. Keep the browser on your own machine.
+
+1. Expand `GET /health`, click **Try it out**, then **Execute**. Expect 401 before sign-in.
+2. For a new administrator, run the [one-time setup](#first-daftech-administrator) first. Execute `POST /api/v1/auth/verify-email` with your email and the local verification code. Expect 204.
+3. Execute `POST /api/v1/auth/login` with your email and password. Leave `membershipId` out for the platform administrator.
+4. Copy the returned `accessToken`. Click **Authorize**, paste the token alone, click **Authorize**, then **Close**. Swagger supplies the Bearer prefix.
+5. If `mustChangePassword` is true, execute `POST /api/v1/auth/change-password`. Sign in again, clear the old token in **Authorize** and enter the new token. Repeat `GET /health` for a 200 response as the platform administrator.
+6. Use `POST /api/v1/auth/logout` to end the server session. Swagger's own **Logout** button only clears the browser's authorization.
+
+### Sign-in API
+
+Start the Host and send JSON to `http://localhost:5080/api/v1/auth` on the same machine. Use HTTPS for deployed traffic. All paths below use POST unless marked GET. For protected calls set `Authorization: Bearer <accessToken>`.
+
+| Path | JSON fields | Expected result |
+|---|---|---|
+| `/verify-email` | `email`, `code` | 204. Verification grants no company access. |
+| `/login` | `email`, `password`, optional `membershipId` | 200 with access and refresh tokens, expiry times and `mustChangePassword`. |
+| `/change-password` | `currentPassword`, `newPassword` | Protected. 204. Sign in again with the new password. |
+| `/refresh` | `refreshToken` | 200 with a replacement pair. Reusing a spent token revokes that session. |
+| `/logout` | None | Protected. 204 revokes that session. |
+| `/request-verification`, `/forgot-password` | `email` | 202 regardless of account status. Eligible accounts receive a new local code. |
+| `/reset-password` | `email`, `code`, `newPassword` | 204 revokes all sessions. Request a new code after a rejected password. |
+| GET `/memberships?page=1` | None | Protected. Up to 50 membership IDs for the signed-in company user. Pass one at login for that organization. |
+
+For the first administrator, follow the first three rows in order. The temporary session permits password change and logout only. Sign in again, then use the new access token on `GET /health`. Company approval and role management are separate tasks. Role assignments must call `Account.RolesChanged()` in the same transaction. Disabling an account and changing its password also invalidate its sessions.
+
+Defaults are 10 minutes per access token and 7 days per session. Codes expire after 15 minutes or 5 attempts. Five failed password attempts lock sign-in for 15 minutes. The API limits the sign-in route group to 20 requests per minute per source IP.
 
 ## Verify
 
@@ -100,7 +155,7 @@ Use `src/Modules/<Name>` with namespaces such as `DafPms.Modules.Property.Domain
 - Inject `ICurrentContext` from Shared. After authentication the host reads the user ID from `sub` or `ClaimTypes.NameIdentifier`, the organization from `organization_id` and permissions from repeated `permission` claims. IDs are nonempty GUIDs. Missing or conflicting identities cannot select an organization. Request headers, route parameters and form fields never establish the scope.
 - Start background work through `OrganizationJobRunner.RunAsync` with an explicit organization ID. Resolve services inside its callback. Each job has its own scope without a user or inherited permissions.
 - Keep EF dependencies in Data. Derive each module context from `OrganizationDbContext` in `src/Shared/Data`. Supply a public constructor accepting `DbContextOptions<YourContext>` and `ICurrentContext`, and implement `ConfigureModule`. Use a scoped context per request or job.
-- Map each organization-owned entity with `IOrganizationOwned` and a mapped `Guid OrganizationId` property. Leave it empty on insert. Put it first in unique indexes, alternate keys and both sides of foreign keys to scoped records. Missing ownership classification fails model creation. The reviewed global list is currently empty.
+- Map each organization-owned entity with `IOrganizationOwned` and a mapped `Guid OrganizationId` property. Leave it empty on insert. Put it first in unique indexes, alternate keys and both sides of foreign keys to scoped records. Missing ownership classification fails model creation. Only the separate Platform Identity context has a reviewed global list. Its sign-in grants belong to accounts and cannot hold company records.
 - Use tracked writes. The context blocks filter suppression and EF bulk updates because they bypass isolation checks. Scoped lookups return no result for foreign IDs. Endpoints must handle that identically to a missing row with HTTP 404. Raw SQL outside EF does not inherit its filters.
 
 The architecture suite builds each module's EF model without connecting to a database. The SQL tests and their HTTP lookup route exist only in the integration test project.

@@ -6,7 +6,8 @@
 | P0-T1 | Merged | task/P0-T1-setup | Codex | PR #2 merged | [Setup and checks](../README.md). Clean clone passed all local checks. |
 | P0-T2 | Merged | task/P0-T2-automation | Codex | PR #3 merged | [Hosted checks passed on main](https://github.com/Natnaelsamuel/DAF-PMS/actions/runs/52494579678). |
 | DOC-02 | Merged | task/DOC-02-company-onboarding | Codex | PR #4 merged | [Project draft 0.7](PROJECT.md) and [Phase 1 onboarding](phases/phase-1.md). Planning only. |
-| P1-T1 | Ready for review | task/P1-T1-organization-isolation | Codex | Pending | [Organization isolation](../README.md#organization-isolation) for requests, jobs and EF Core. No migration or business endpoint. |
+| P1-T1 | Merged | task/P1-T1-organization-isolation | Codex | PR #5 merged | [Organization isolation](../README.md#organization-isolation) for requests, jobs and EF Core. |
+| P1-T2 | Ready for review | task/P1-T2-sign-in | Codex | Pending | [Sign-in API](../README.md#sign-in-api), environment settings, first Platform migration and one-time administrator setup. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -17,6 +18,9 @@
 | 2026-12-29 | Companies register themselves. DAFTech approves the company, and the verified representative who submitted the registration becomes its first organization administrator. | Matches the owner's existing SaaS onboarding process and replaces the invitation-first plan. |
 | 2026-12-29 | Defer public rental listings and marketplace applications beyond Release 1. | The owner chose to retain the existing release boundary. Internal property and leasing workflows stay in scope. |
 | 2026-12-30 | Keep the approved organization interfaces in Shared and put EF Core 10.0.16 in Shared.Data. | The Domain layer can use the interfaces without a dependency on EF. The Data layer shares the same ownership checks across modules. |
+| 2026-12-30 | Require a single verified login email across the platform. Allow several memberships with one authorized organization per session. | Recovery applies to the whole account. A membership ID only selects a grant belonging to the signed-in account. |
+| 2026-12-30 | Verify the original company representative by email. | Verification by itself grants no role. Company registration, submitter binding and approval belong to P1-T7. |
+| 2026-12-30 | Require the first DAFTech administrator to verify a code and replace the temporary password. | Development writes codes outside Git in the Windows user profile. Real delivery is disabled. This account has no company membership. |
 
 ## P0-T1 verification
 
@@ -36,6 +40,14 @@
 - Two organizations used the same business code in local SQL Server. Tests checked filtered reads and lists, insert stamping, owner changes, detached updates and deletes, composite links, row-version conflicts and isolated job scopes. Transaction rollback left 0 fixture tables.
 - A test-only HTTP lookup returned 200 for an authorized local record, 403 without permission and 404 for both foreign and missing IDs. Authenticated claims were supplied by the tests. Sign-in belongs to P1-T2.
 - In a disposable module the architecture suite failed for an unclassified entity and passed after the entity implemented `IOrganizationOwned`. The reviewed global list is empty. Hosted CI is pending.
+
+## P1-T2 verification
+
+- Locked restore passed. Build had 0 warnings and 0 errors. All 76 .NET tests passed with 0 skipped. Angular lint, 1 test and the production build passed. NuGet reported no vulnerable packages in 7 projects and npm reported 0 vulnerabilities.
+- Added [Swagger UI](../README.md#manual-testing-with-swagger) for manual testing in Development with Swashbuckle.AspNetCore 11.0.1. Chrome rendered 10 operations, Authorize and 4 protected routes. Integration tests verified the bearer scheme, login example and absence of Swagger in a simulated Staging host.
+- Applied `InitialIdentity` to local `localhost/dafpms` with Windows Authentication. EF reported no pending model changes. The platform schema contained 8 application tables, the migration history and 0 accounts. No startup migration or default account.
+- Rollback-only SQL Server tests covered the one-time administrator, verified sign-in, forced password change, grant isolation, expiry, replay, logout, recovery, lockout, rate limiting, role-change and disable transitions, duplicate setup and stale writes. Temporary schemas rolled back.
+- The command refused invalid configuration. Successful setup used synthetic credentials and a test delivery sink. The development pickup writer was checked in a temporary folder. Hosted CI and real delivery were not run. P1-T3 must call the role-change transition when updating assignments. The Angular sign-in UI remains P1-T5.
 
 ## Open questions
 
