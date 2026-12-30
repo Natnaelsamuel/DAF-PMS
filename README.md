@@ -1,6 +1,6 @@
 # DAF Property Management System
 
-The initial solution contains an ASP.NET Core host, an empty Shared library, three .NET test projects and a standalone Angular application. The web page switches between English and Amharic. Business modules and sign-in arrive in later phases.
+The solution contains an ASP.NET Core host, shared organization interfaces, EF Core isolation rules, three .NET test projects and a standalone Angular application. The web page switches between English and Amharic. Sign-in and business modules are scheduled separately.
 
 ## Local setup on Windows
 
@@ -14,7 +14,7 @@ If the local database is absent, create it once in SQL Server Management Studio 
 sqlcmd.exe -S localhost -E -C -b -d master -Q "IF DB_ID(N'dafpms') IS NULL EXEC(N'CREATE DATABASE [dafpms]');"
 ```
 
-The SQL integration check runs only `SELECT DB_NAME()`. It uses the current Windows identity, encrypts the connection and trusts the local instance certificate. The host itself has no database dependency. No migrations or seed data are required.
+Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. In addition to checking `DB_NAME()`, they create randomly named fixture tables with real foreign keys, indexes and row versions. The local account needs permission to create tables in this isolated database. Each test rolls back its schema changes and synthetic data together. No production tables, migrations or seed data are required.
 
 ## Restore a fresh clone
 
@@ -94,6 +94,16 @@ No Docker, repository secrets or connection to a developer database are required
 Run `dotnet test --project tests/Architecture/Architecture.csproj` after building the solution. The tests evaluate module project references with MSBuild and check namespaces and bound C# symbols with Roslyn. Each diagnostic names the offending reference or type.
 
 Use `src/Modules/<Name>` with namespaces such as `DafPms.Modules.Property.Domain`, `.Features`, `.Data` and `.Endpoints`. Reserve the module root namespace for registration. Publish interfaces for other modules in the sibling `<Name>.Contracts` project. Module projects can reference Shared and Contracts projects. See [AGENTS.md](AGENTS.md) for the permitted layer dependencies.
+
+### Organization isolation
+
+- Inject `ICurrentContext` from Shared. After authentication the host reads the user ID from `sub` or `ClaimTypes.NameIdentifier`, the organization from `organization_id` and permissions from repeated `permission` claims. IDs are nonempty GUIDs. Missing or conflicting identities cannot select an organization. Request headers, route parameters and form fields never establish the scope.
+- Start background work through `OrganizationJobRunner.RunAsync` with an explicit organization ID. Resolve services inside its callback. Each job has its own scope without a user or inherited permissions.
+- Keep EF dependencies in Data. Derive each module context from `OrganizationDbContext` in `src/Shared/Data`. Supply a public constructor accepting `DbContextOptions<YourContext>` and `ICurrentContext`, and implement `ConfigureModule`. Use a scoped context per request or job.
+- Map each organization-owned entity with `IOrganizationOwned` and a mapped `Guid OrganizationId` property. Leave it empty on insert. Put it first in unique indexes, alternate keys and both sides of foreign keys to scoped records. Missing ownership classification fails model creation. The reviewed global list is currently empty.
+- Use tracked writes. The context blocks filter suppression and EF bulk updates because they bypass isolation checks. Scoped lookups return no result for foreign IDs. Endpoints must handle that identically to a missing row with HTTP 404. Raw SQL outside EF does not inherit its filters.
+
+The architecture suite builds each module's EF model without connecting to a database. The SQL tests and their HTTP lookup route exist only in the integration test project.
 
 ## Running a task
 Give one agent one task, using this prompt:

@@ -5,7 +5,8 @@
 | DOC-01 | Merged | task/DOC-01-project-readiness | Codex | PR #1 merged | Project revision 0.6 and [review checklist](READINESS.md). |
 | P0-T1 | Merged | task/P0-T1-setup | Codex | PR #2 merged | [Setup and checks](../README.md). Clean clone passed all local checks. |
 | P0-T2 | Merged | task/P0-T2-automation | Codex | PR #3 merged | [Hosted checks passed on main](https://github.com/Natnaelsamuel/DAF-PMS/actions/runs/52494579678). |
-| DOC-02 | Ready for review | task/DOC-02-company-onboarding | Codex | Pending | [Project draft 0.7](PROJECT.md) and [Phase 1 onboarding](phases/phase-1.md). Planning only. |
+| DOC-02 | Merged | task/DOC-02-company-onboarding | Codex | PR #4 merged | [Project draft 0.7](PROJECT.md) and [Phase 1 onboarding](phases/phase-1.md). Planning only. |
+| P1-T1 | Ready for review | task/P1-T1-organization-isolation | Codex | Pending | [Organization isolation](../README.md#organization-isolation) for requests, jobs and EF Core. No migration or business endpoint. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -15,6 +16,7 @@
 | 2026-12-29 | Require `platform.health.read` for host liveness. | All endpoints require explicit permission. Only the integration server supplies authenticated identities until sign-in is implemented. |
 | 2026-12-29 | Companies register themselves. DAFTech approves the company, and the verified representative who submitted the registration becomes its first organization administrator. | Matches the owner's existing SaaS onboarding process and replaces the invitation-first plan. |
 | 2026-12-29 | Defer public rental listings and marketplace applications beyond Release 1. | The owner chose to retain the existing release boundary. Internal property and leasing workflows stay in scope. |
+| 2026-12-30 | Keep the approved organization interfaces in Shared and put EF Core 10.0.16 in Shared.Data. | The Domain layer can use the interfaces without a dependency on EF. The Data layer shares the same ownership checks across modules. |
 
 ## P0-T1 verification
 
@@ -27,6 +29,13 @@
 - Local .NET build passed with 0 warnings and 0 errors. All 35 tests passed with 0 skipped, including the local SQL Server check. Angular lint, 1 test and the production build passed. NuGet and npm reported 0 vulnerabilities.
 - Tested two independent violations in a temporary copy using the workflow's build and test commands. Both builds passed. A Leasing reference to the Property implementation and a Domain reference to EF Core each failed the architecture suite with 1 failure, 34 passes and exit code 2. Moving the EF reference to Data restored 35 passes.
 - actionlint accepted the workflow. The redacted Gitleaks history scan reported no leaks. GitHub Actions passed on PR #3 and the merged commit, including the Windows LocalDB integration check.
+
+## P1-T1 verification
+
+- Locked restore passed. Build had 0 warnings and 0 errors. All 62 .NET tests passed with 0 skipped. Angular lint, 1 test and the production build passed. NuGet and npm reported no vulnerabilities.
+- Two organizations used the same business code in local SQL Server. Tests checked filtered reads and lists, insert stamping, owner changes, detached updates and deletes, composite links, row-version conflicts and isolated job scopes. Transaction rollback left 0 fixture tables.
+- A test-only HTTP lookup returned 200 for an authorized local record, 403 without permission and 404 for both foreign and missing IDs. Authenticated claims were supplied by the tests. Sign-in belongs to P1-T2.
+- In a disposable module the architecture suite failed for an unclassified entity and passed after the entity implemented `IOrganizationOwned`. The reviewed global list is empty. Hosted CI is pending.
 
 ## Open questions
 
