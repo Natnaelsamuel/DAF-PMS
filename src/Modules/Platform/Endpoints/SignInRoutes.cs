@@ -85,20 +85,20 @@ internal static class SignInRoutes
 
         group.MapPost("/change-password", async (Change body, ClaimsPrincipal principal, SignIn feature,
             CancellationToken ct) => Confirmed(await feature.ChangeAsync(UserId(principal), SessionId(principal),
-                body.CurrentPassword, body.NewPassword, ct))).RequireAuthorization(SessionAuthentication.Change)
+                body.CurrentPassword, body.NewPassword, ct))).RequireAuthorization(Permissions.ChangePassword)
             .WithSummary("Replace your password and end all sessions").Produces(204).ProducesProblem(400);
 
         group.MapPost("/logout", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct) =>
         {
             await sessions.LogoutAsync(UserId(principal), SessionId(principal), ct);
             return Results.NoContent();
-        }).RequireAuthorization(SessionAuthentication.Logout).WithSummary("End this session").Produces(204);
+        }).RequireAuthorization(Permissions.Logout).WithSummary("End this session").Produces(204);
 
         group.MapGet("/memberships", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct,
             int page = 1) => page is < 1 or > 1000000
                 ? Error(400, "invalid_page")
                 : Results.Ok(await sessions.MembershipsAsync(UserId(principal), page, ct)))
-            .RequireAuthorization(SessionAuthentication.Memberships)
+            .RequireAuthorization(Permissions.Memberships)
             .WithSummary("List your company membership IDs").Produces<Guid[]>().ProducesProblem(400);
     }
 

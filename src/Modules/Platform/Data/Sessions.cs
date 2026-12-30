@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DafPms.Modules.Platform.Data;
 
-internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSettings settings) : ISessions
+internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSettings settings,
+    RoleAccess roles) : ISessions
 {
     public Credentials Start(Account account, Guid? grantId)
     {
@@ -20,7 +21,7 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
     {
         var hash = Hash(access);
         var now = clock.GetUtcNow();
-        return await (
+        var principal = await (
             from session in db.Sessions.AsNoTracking()
             join user in db.Users on session.AccountId equals user.Id
             where session.AccessHash == hash && session.RevokedAt == null && session.AccessUntil > now
@@ -28,8 +29,9 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
             select new Principal(user.Id, session.Id,
                 db.Grants.Where(g => g.AccountId == user.Id && g.Id == session.GrantId)
                     .Select(g => (Guid?)g.OrganizationId).SingleOrDefault(),
-                user.MustChangePassword, user.IsBootstrapAdministrator)
+                session.GrantId, user.MustChangePassword, user.IsBootstrapAdministrator, user.IsPlatformStaff)
         ).SingleOrDefaultAsync(ct);
+        return principal is null ? null : principal with { Granted = await roles.ResolveAsync(principal, ct) };
     }
 
     public async Task<Credentials?> RefreshAsync(string refresh, CancellationToken ct)

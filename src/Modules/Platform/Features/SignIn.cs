@@ -24,8 +24,11 @@ internal sealed class Credentials(string accessToken, string refreshToken, DateT
     public bool MustChangePassword => mustChangePassword;
 }
 
-internal sealed record Principal(Guid AccountId, Guid SessionId, Guid? OrganizationId,
-    bool MustChangePassword, bool PlatformAdministrator);
+internal sealed record Principal(Guid AccountId, Guid SessionId, Guid? OrganizationId, Guid? GrantId,
+    bool MustChangePassword, bool PlatformAdministrator, bool PlatformStaff)
+{
+    public string[] Granted { get; init; } = [];
+}
 
 internal interface ICodeDelivery
 {
