@@ -130,6 +130,12 @@
         }
       },
       "host": {
+        "type": "Project",
+        "dependencies": {
+          "Shared": "[1.0.0, )"
+        }
+      },
+      "shared": {
         "type": "Project"
       }
     }

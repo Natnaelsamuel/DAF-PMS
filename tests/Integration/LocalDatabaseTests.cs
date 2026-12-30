@@ -4,8 +4,7 @@ namespace DafPms.Integration;
 
 public class LocalDatabaseTests
 {
-    [Fact]
-    public async Task ConnectsToLocalSqlServerUsingWindowsAuthentication()
+    internal static SqlConnection CreateConnection()
     {
         var settings = new SqlConnectionStringBuilder
         {
@@ -19,7 +18,13 @@ public class LocalDatabaseTests
             ConnectTimeout = 5
         };
 
-        await using var connection = new SqlConnection(settings.ConnectionString);
+        return new SqlConnection(settings.ConnectionString);
+    }
+
+    [Fact]
+    public async Task ConnectsToLocalSqlServerUsingWindowsAuthentication()
+    {
+        await using var connection = CreateConnection();
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = new SqlCommand("SELECT DB_NAME()", connection);
         var database = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);

@@ -2,4 +2,7 @@
   <PropertyGroup>
     <RootNamespace>DafPms.Shared</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Data/**/*.cs" />
+  </ItemGroup>
 </Project>

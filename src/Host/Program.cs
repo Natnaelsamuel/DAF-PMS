@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// No sign-in or session issuance in Phase 0. Only the test server supplies a principal.
+// Sign-in and session issuance are scheduled for P1-T2.
+builder.Services.AddOrganizationScopes();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie();
 builder.Services.AddAuthorizationBuilder()
@@ -28,6 +29,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
+app.UseOrganizationScope();
 app.UseAuthorization();
 
 app.MapGet("/health", () => TypedResults.Ok(new { status = "healthy" }))

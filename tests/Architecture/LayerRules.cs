@@ -131,6 +131,11 @@ internal static class LayerRules
             };
         }
 
+        if (Under(target, "DafPms.Shared.Data"))
+        {
+            return source == "Data";
+        }
+
         if (Under(target, "DafPms.Shared") || Under(target, "Shared"))
         {
             return true;
