@@ -4,7 +4,7 @@ Use this alongside [project draft 0.7](PROJECT.md) and the engineering phase fil
 
 ## Before repository setup
 
-P0-T1 uses the local SQL Server default instance with Windows Authentication and a database named `dafpms`. The integration check is read-only. Never point tests at a shared developer or production database.
+Local development uses the SQL Server default instance with Windows Authentication and a database named `dafpms`. Integration tests roll back fixture schemas and data. Never point tests at a shared developer or production database.
 
 The [setup guide](../README.md) covers the .NET 10 SDK alongside .NET 11, pinned dependencies and the protected health endpoint. Decisions about subscriptions, proration and maintenance can wait until the affected tasks.
 
@@ -13,8 +13,8 @@ The [setup guide](../README.md) covers the .NET 10 SDK alongside .NET 11, pinned
 | When | Who should review | Decision and example to supply |
 | --- | --- | --- |
 | Phase 0 agreements | Management and workstream leads | Confirm release scope, condominium rollout, later features, hosting and data location. Name approvers for Finance, HR and Utility. |
-| P1-T1 to P1-T3 | Core and client | If one email is invited by two organizations, describe the expected sign-in and account recovery experience. Specify who may use support access and what is audited. |
-| P1-T2 and P1-T7 | Core and DAFTech | Confirm how the original company representative is verified before approval. The verified submitter becomes the first organization administrator. |
+| P1-T3 | Core and client | Sign-in and recovery use one verified email across organizations. Specify who may use support access and what is audited. |
+| P1-T7 | Core and DAFTech | Require a verified email for the original submitter. Bind the application to that account and grant the first organization administrator role only at approval. |
 | P1-T5 | Client and Core | Confirm calendar display and input, fiscal-year needs and who reviews Amharic labels. Show the same date in both languages. |
 | P1-T7 | Management, Core and Finance | For each plan, supply limits and describe what remains available at expiry, during any grace period, after suspension and after payment correction. |
 | P1-T6 | Client and document owners | List accepted formats, size limits, retention periods and who can view each document after a role or occupancy ends. |

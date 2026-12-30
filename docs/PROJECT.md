@@ -372,7 +372,7 @@ Standard columns listed in 10.1 are not repeated. FK denotes a related record. W
 | --- | --- | --- |
 | CompanyRegistrations | Company details, SubmitterId, VerificationStatus, ReviewStatus, ReviewedBy, ReviewedAt, ResultingOrganizationId | Preserve the original submitter. Only an approved registration can grant organization membership. |
 | Organizations | Name, TIN, Status, Settings | TIN unique |
-| Users | OrganizationId, Email, PasswordHash, Status | Organization membership and email uniqueness policy pending review. Platform users have no organization. |
+| Accounts and sign-in grants | Email, PasswordHash, Status, AccountId, OrganizationId | One globally unique login email per account. Email verification precedes sign-in. A company account can access multiple approved organizations, one per session. Platform administrators have no organization. |
 | Roles, Permissions | Name, Code | Role names unique per organization |
 | UserRoles, RolePermissions | UserId, RoleId, PermissionId | No duplicate pairs |
 | Documents | Type, Title, ReferenceNo, ExpiryDate, Status | Verification status required |
@@ -730,9 +730,8 @@ Likelihood and impact are initial judgements: L low, M medium, H high.
 6. Must it support the Ethiopian calendar and fiscal year?
 7. Does data from the previous system or spreadsheets need to be moved?
 8. Who approves requirements for finance, HR and utilities?
-9. Can one account belong to several organizations, and where must an email address be unique?
-10. Which owners and residents can request, confirm or reopen maintenance work without a lease?
-11. How are charges split when responsibility changes during a billing period, and how should staff handle missing payer information?
+9. Which owners and residents can request, confirm or reopen maintenance work without a lease?
+10. How are charges split when responsibility changes during a billing period, and how should staff handle missing payer information?
 
 The [decision checklist](READINESS.md#decisions-by-task) groups these questions by the task they affect and lists the examples that would settle them.
 
