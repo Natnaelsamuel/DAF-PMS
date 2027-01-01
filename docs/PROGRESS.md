@@ -9,7 +9,8 @@
 | P1-T1 | Merged | task/P1-T1-organization-isolation | Codex | PR #5 merged | [Organization isolation](../README.md#organization-isolation) for requests, jobs and EF Core. |
 | P1-T2 | Merged | task/P1-T2-sign-in | Codex | PR #6 merged | [Sign-in API](../README.md#sign-in-api), environment settings, first Platform migration and one-time administrator setup. |
 | P1-T3 | Merged | task/P1-T3-roles-permissions | Codex | PR #7 merged | [Company and DAFTech roles](../README.md#roles-and-permissions), permission catalog, endpoint checks and session revocation. |
-| P1-T4 | Ready for review | task/P1-T4-platform-services | Antigravity, Codex | Local review complete, PR pending | [Platform services in Swagger](../README.md#platform-services-in-swagger), organization and user management, settings, audit, numbering, outbox and host middleware. |
+| P1-T4 | Merged | task/P1-T4-platform-services | Antigravity, Codex | PR #8 merged | [Platform services in Swagger](../README.md#platform-services-in-swagger), organization and user management, settings, audit, numbering, outbox and host middleware. |
+| P1-T5 | Ready for review | task/P1-T5-web-shell | Codex | Local checks complete, PR pending | [Web shell](../README.md#web-shell), account screens, company selection, permission-based workspace, English and Amharic, calendar selection and reusable controls. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -29,6 +30,8 @@
 | 2027-01-01 | Require a unique TIN when creating or updating an organization. | Approved by project owner for P1-T4 organization management. |
 | 2027-01-01 | Provisioned users start with a temporary password, forced password change and email verification. | Matches the bootstrap administrator flow without inventing a separate invite token flow. |
 | 2027-01-01 | Add `/ready` guarded by `platform.health.read` checking SQL Server connectivity. | Requested alongside P1-T4 platform hardening; returns 200 `{"status":"ready"}` or 503 ProblemDetails (`service_unavailable`). |
+| 2027-01-01 | Let users choose Gregorian or Ethiopian dates independently of English or Amharic. | The project owner will review Amharic in the running app. Display uses Addis Ababa time. Fiscal-year rules are separate. |
+| 2027-01-01 | Pin Angular Forms and Router, Manrope and Noto Sans Ethiopic. Add a protected current-session query. | Approved for P1-T5. The API supplies authorized membership names and effective permissions. No migration or shared contract changes. |
 
 ## P0-T1 verification
 
@@ -79,8 +82,18 @@
 - Fixed readiness tests to use the same SQL instance selector as CI. Tested SQL unavailability during authentication. Verified 41 operations and 35 protected operations in local Swagger using Chrome. Anonymous readiness returned 401 with a trace ID matching the structured request log. The log omitted the query string.
 - Hosted CI, external message delivery and the future Angular management screens were not run. Company self-registration and initial administrator assignment remain P1-T7. See the [manual test guide](../README.md#platform-services-in-swagger).
 
+## P1-T5 verification
+
+- Locked restore passed. The .NET build reported 0 warnings and 0 errors. The first test run had 114 passes and one SQL deadlock in P1-T4 numbering. The unchanged full suite passed on rerun with 115 succeeded, 0 failed and 0 skipped. NuGet reported no vulnerable packages in all eight projects.
+- SQL Server tests cover anonymous and temporary account denial, page validation, staff separation, active membership choice, foreign membership exclusion and the selected company's permissions. The profile endpoint returns only the current account's information and disables caching.
+- Angular lint passed, all 13 tests passed, the production build completed and npm audit reported 0 vulnerabilities. Tests cover forms, verification, reset, forced replacement, sign-in, company selection, permission checks, concurrent refresh, logout, translated activity and independent calendar choice.
+- Checked Chrome at desktop and phone widths down to 320 px, including the language switch, calendar, reduced motion, day and night artwork, mobile menu and sign-out dialog. The local proxy returned 401 ProblemDetails for anonymous profile and readiness requests. Browser workspace checks used simulated account responses. A real-account browser session, hosted CI and final Amharic review remain unverified.
+- The overview and lists are read-only. P1-T7 covers company registration and approval. Tokens stay in memory and a browser reload requires signing in again.
+
 ## Open questions
 
 - See [decisions by task](READINESS.md#decisions-by-task) for business questions and [workstream handoffs](READINESS.md#workstream-handoffs) for outstanding agreements.
 
 ## Found but out of scope
+
+- P1-T4 numbering hit a SQL Server deadlock once in `PlatformConcurrencyTests.IndependentWorkersAllocateDistinctNumbersAndDispatchEachMessageOnce` at `NumberingService.cs:22`. The rerun passed without changes. Investigate competing number allocation separately.
