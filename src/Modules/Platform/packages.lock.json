@@ -91,6 +91,9 @@
         "resolved": "10.0.15",
         "contentHash": "AG49oTxB0R4YQJzeIIHRgqyaI3SOT8Q8vEfGUcju2WxOvsBkDJU4FKTQ8gYQAYCxmHOHqyJL0UDGcCf8nzRoiw=="
       },
+      "platform.contracts": {
+        "type": "Project"
+      },
       "shared": {
         "type": "Project"
       },
