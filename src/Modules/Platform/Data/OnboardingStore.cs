@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using DafPms.Modules.Platform.Domain;
 using DafPms.Modules.Platform.Features;
 using DafPms.Shared;
@@ -12,8 +13,13 @@ internal sealed partial class OnboardingStore(IdentityDatabase db, CompanyDataba
 {
     private Guid Actor => current.UserId ?? throw new InvalidOperationException();
 
-    public async Task<FormRules> FormAsync(CancellationToken ct) =>
-        FormRules.From(await db.RegistrationForms.AsNoTracking().SingleOrDefaultAsync(ct) ?? new RegistrationForm());
+    public async Task<FormRules> FormAsync(CancellationToken ct)
+    {
+        var form = await db.RegistrationForms.AsNoTracking().SingleOrDefaultAsync(ct) ?? new RegistrationForm();
+        return FormRules.From(form, Read<RegistrationField>(form.CustomFieldsJson));
+    }
+
+    internal static T[] Read<T>(string? json) => json is null ? [] : JsonSerializer.Deserialize<T[]>(json)!;
 
     public Task<OnboardingError> ConfigureAsync(FormRules input, CancellationToken ct) => WriteAsync(async () =>
     {
@@ -24,19 +30,29 @@ internal sealed partial class OnboardingStore(IdentityDatabase db, CompanyDataba
             db.RegistrationForms.Add(form);
         }
         if (!form.Version.SequenceEqual(input.Version)) return OnboardingError.Conflict;
-        form.Configure(input.Representative, input.Phone, input.Address, input.License, input.Website);
-        Audit("registration.configured", "RegistrationForm", "1");
+        form.Configure(input.Representative, input.Phone, input.Address, input.License, input.Website,
+            JsonSerializer.Serialize(input.CustomFields ?? []));
+        Audit("registration.configured", "RegistrationForm", "1", new()
+        {
+            ["customFieldCount"] = input.CustomFields?.Length ?? 0,
+            ["representative"] = input.Representative, ["contactMode"] = input.Phone, ["locationMode"] = input.Address,
+            ["license"] = input.License, ["website"] = input.Website
+        });
         return OnboardingError.None;
     }, ct);
 
     public Task<OnboardingError> SubmitAsync(ApplicationInput input, CancellationToken ct) => WriteAsync(async () =>
     {
         if (!await VerifiedAsync(Actor, ct)) return OnboardingError.Unverified;
-        if (!(await FormAsync(ct)).Accepts(input)) return OnboardingError.Invalid;
+        var form = await FormAsync(ct);
+        if ((input.FormVersion is not null || form.CustomFields is { Length: > 0 }) &&
+            !form.Version.SequenceEqual(input.FormVersion ?? [])) return OnboardingError.Conflict;
+        if (!form.Accepts(input) || !RegistrationField.TryCapture(form.CustomFields ?? [], input.Answers ?? [], out var answers))
+            return OnboardingError.Invalid;
         var normalized = input.Tin.ToUpperInvariant();
         if (await db.Organizations.AnyAsync(o => o.NormalizedTin == normalized, ct)) return OnboardingError.Conflict;
         var entry = Registration.Submit(Actor, input.Name, input.Tin, input.Representative, input.Phone,
-            input.Address, input.License, input.Website, clock.GetUtcNow());
+            input.Address, input.License, input.Website, clock.GetUtcNow(), JsonSerializer.Serialize(answers));
         db.Registrations.Add(entry);
         Audit("registration.submitted", "Registration", entry.Id.ToString());
         return OnboardingError.None;
@@ -60,14 +76,13 @@ internal sealed partial class OnboardingStore(IdentityDatabase db, CompanyDataba
             orderby r.State == RegistrationState.Pending descending, r.VerifiedAtSubmission descending, r.Id
             select new { Entry = r, u.Email, Org = org, Plan = plan.Name }
         ).Skip((page - 1) * 50).Take(50).ToArrayAsync(ct);
-        return rows.Select(row =>
-        {
-            var r = row.Entry;
-            return new ApplicationView(r.Id, r.Name, r.Tin, row.Email!, r.Representative, r.Phone, r.Address,
-                r.License, r.Website, r.State.ToString(), r.VerifiedAtSubmission, r.DecidedAt, r.Reason, r.Version,
-                row.Org?.SubscriptionStatus(today), row.Plan, row.Org?.RenewalDate);
-        }).ToArray();
+        return rows.Select(row => Application(row.Entry, row.Email!, row.Org, row.Plan, today)).ToArray();
     }
+
+    internal static ApplicationView Application(Registration r, string email, Organization? org, string? plan, DateOnly today) =>
+        new(r.Id, r.Name, r.Tin, email, r.Representative, r.Phone, r.Address, r.License, r.Website,
+            r.State.ToString(), r.VerifiedAtSubmission, r.DecidedAt, r.Reason, r.Version,
+            org?.SubscriptionStatus(today), plan, org?.RenewalDate, Read<RegistrationAnswer>(r.AnswersJson));
 
     public Task<OnboardingError> DecideAsync(Guid id, Decision input, CancellationToken ct) => WriteAsync(async () =>
     {
@@ -95,7 +110,7 @@ internal sealed partial class OnboardingStore(IdentityDatabase db, CompanyDataba
         entry.Approve(Actor, org, now);
         db.AddRange(org, member);
         Audit("registration.approved", "Registration", id.ToString(),
-            new() { ["organizationId"] = org.Id, ["planId"] = plan.Id });
+            new() { ["organizationId"] = org.Id, ["planId"] = plan.Id, ["planName"] = plan.Name, ["renewal"] = org.RenewalDate });
         await db.SaveChangesAsync(ct);
 
         // The new scope is derived solely from the approved application, on the same SQL transaction.

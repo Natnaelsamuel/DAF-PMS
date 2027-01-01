@@ -258,6 +258,9 @@ namespace DafPms.Modules.Platform.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid?>("ApprovedOrganizationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -348,6 +351,9 @@ namespace DafPms.Modules.Platform.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(8)
                         .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("CustomFieldsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("License")
                         .IsRequired()

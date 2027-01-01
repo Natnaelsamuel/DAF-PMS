@@ -14,6 +14,7 @@ internal sealed class Registration
     public string? Phone { get; private set; }
     public string? Address { get; private set; }
     public string? License { get; private set; }
+    public string? AnswersJson { get; private set; }
     public string? Website { get; private set; }
     public RegistrationState State { get; private set; }
     public Guid? ReviewerId { get; private set; }
@@ -24,11 +25,11 @@ internal sealed class Registration
 
     // Applications can only be submitted from an already verified account.
     public static Registration Submit(Guid user, string name, string tin, string? representative, string? phone,
-        string? address, string? license, string? website, DateTimeOffset now) => new()
+        string? address, string? license, string? website, DateTimeOffset now, string? answersJson = null) => new()
     {
         SubmitterId = user, VerifiedAtSubmission = now, Name = name, Tin = tin,
         NormalizedTin = tin.ToUpperInvariant(), Representative = representative, Phone = phone,
-        Address = address, License = license, Website = website
+        Address = address, License = license, Website = website, AnswersJson = answersJson
     };
 
     public void Approve(Guid reviewer, Organization organization, DateTimeOffset now)
@@ -63,15 +64,18 @@ internal sealed class RegistrationForm
     public string Phone { get; private set; } = "required";
     public string Address { get; private set; } = "required";
     public string License { get; private set; } = "optional";
+    public string? CustomFieldsJson { get; private set; }
     public string Website { get; private set; } = "hidden";
     public byte[] Version { get; private set; } = [];
 
-    public void Configure(string representative, string phone, string address, string license, string website)
+    public void Configure(string representative, string phone, string address, string license, string website,
+        string? customFieldsJson)
     {
         Representative = representative;
         Phone = phone;
         Address = address;
         License = license;
         Website = website;
+        CustomFieldsJson = customFieldsJson;
     }
 }

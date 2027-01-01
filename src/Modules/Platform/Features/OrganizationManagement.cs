@@ -13,6 +13,9 @@ internal sealed record OrganizationView(
     DateTimeOffset UpdatedAt,
     byte[] Version)
 {
+    public ApplicationView? Application { get; init; }
+    public SubscriptionView? Subscription { get; init; }
+
     public static OrganizationView From(Organization org) => new(
         org.Id, org.Name, org.Tin, org.Status.ToString(), org.CreatedAt, org.UpdatedAt, org.Version);
 }

@@ -4,13 +4,13 @@ using DafPms.Shared;
 namespace DafPms.Modules.Platform.Features;
 
 internal sealed record FormRules(string Representative, string Phone, string Address, string License, string Website,
-    byte[] Version)
+    byte[] Version, RegistrationField[]? CustomFields = null)
 {
-    public static FormRules From(RegistrationForm form) =>
-        new(form.Representative, form.Phone, form.Address, form.License, form.Website, form.Version);
+    public static FormRules From(RegistrationForm form, RegistrationField[] fields) =>
+        new(form.Representative, form.Phone, form.Address, form.License, form.Website, form.Version, fields);
 
     public bool Valid() => new[] { Representative, Phone, Address, License, Website }
-        .All(mode => mode is "required" or "optional" or "hidden");
+        .All(mode => mode is "required" or "optional" or "hidden") && RegistrationField.ValidSet(CustomFields ?? []);
 
     public bool Accepts(ApplicationInput input) =>
         Field(input.Name, "required", 200) && Field(input.Tin, "required", 64) &&
@@ -27,16 +27,18 @@ internal sealed record FormRules(string Representative, string Phone, string Add
 }
 
 internal sealed record ApplicationInput(string Name, string Tin, string? Representative = null, string? Phone = null,
-    string? Address = null, string? License = null, string? Website = null)
+    string? Address = null, string? License = null, string? Website = null,
+    Dictionary<Guid, string?>? Answers = null, byte[]? FormVersion = null)
 {
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     public ApplicationInput Trimmed() => new(Name?.Trim() ?? "", Tin?.Trim() ?? "", Clean(Representative),
-        Clean(Phone), Clean(Address), Clean(License), Clean(Website));
+        Clean(Phone), Clean(Address), Clean(License), Clean(Website), Answers, FormVersion);
 }
 
 internal sealed record ApplicationView(Guid Id, string Name, string Tin, string Email, string? Representative,
     string? Phone, string? Address, string? License, string? Website, string State, DateTimeOffset VerifiedAtSubmission,
-    DateTimeOffset? DecidedAt, string? Reason, byte[] Version, string? Subscription, string? Plan, DateOnly? RenewalDate);
+    DateTimeOffset? DecidedAt, string? Reason, byte[] Version, string? Subscription, string? Plan, DateOnly? RenewalDate,
+    RegistrationAnswer[] Answers);
 
 internal sealed record Decision(byte[] Version, Guid? PlanId = null, string? Reason = null);
 internal sealed record PlanInput(string Name, decimal? Price, int TermDays, int MaxUsers);

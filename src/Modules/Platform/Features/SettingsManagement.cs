@@ -8,7 +8,7 @@ internal sealed record OrganizationSettingsView(
     string DefaultLanguage,
     string TimeZone,
     DateTimeOffset? UpdatedAt,
-    byte[] Version)
+    byte[] Version, string? LegalName = null, byte[]? OrganizationVersion = null)
 {
     public static OrganizationSettingsView Default => new(
         "",
@@ -32,7 +32,7 @@ internal sealed record OrganizationSettingsUpdate(
     string DefaultCurrency,
     string DefaultLanguage,
     string TimeZone,
-    byte[]? Version);
+    byte[]? Version, byte[]? OrganizationVersion = null);
 
 internal sealed record SettingsResult(PlatformError Error = PlatformError.None, OrganizationSettingsView? Settings = null);
 
@@ -40,7 +40,7 @@ internal interface ISettingsStore
 {
     Task<OrganizationSettingsView> GetAsync(CancellationToken ct);
     Task<SettingsResult> UpdateAsync(string displayName, string currency, string language,
-        string timeZone, byte[]? version, CancellationToken ct);
+        string timeZone, byte[]? version, byte[]? organizationVersion, CancellationToken ct);
 }
 
 internal sealed class SettingsManagement(ISettingsStore store)
@@ -60,11 +60,11 @@ internal sealed class SettingsManagement(ISettingsStore store)
         var zone = request.TimeZone?.Trim() ?? "";
         if (name.Length is 0 or > 200 || name.Any(char.IsControl) || !OrganizationSettings.IsValidCurrency(currency) ||
             !OrganizationSettings.IsValidLanguage(language) || !OrganizationSettings.IsValidTimeZone(zone) ||
-            request.Version is { Length: not (0 or 8) })
+            request.Version is { Length: not (0 or 8) } || request.OrganizationVersion is { Length: not 8 })
         {
             return Task.FromResult(new SettingsResult(PlatformError.Invalid));
         }
 
-        return store.UpdateAsync(name, currency, language, zone, request.Version, ct);
+        return store.UpdateAsync(name, currency, language, zone, request.Version, request.OrganizationVersion, ct);
     }
 }

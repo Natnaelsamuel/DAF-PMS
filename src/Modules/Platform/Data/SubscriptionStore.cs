@@ -17,7 +17,10 @@ internal sealed partial class OnboardingStore
     {
         var plan = SubscriptionPlan.Publish(input.Name, input.Price!.Value, input.TermDays, input.MaxUsers);
         db.Plans.Add(plan);
-        Audit("plan.published", "SubscriptionPlan", plan.Id.ToString());
+        Audit("plan.published", "SubscriptionPlan", plan.Id.ToString(), new()
+        {
+            ["price"] = plan.Price, ["currency"] = plan.Currency, ["termDays"] = plan.TermDays, ["maxUsers"] = plan.MaxUsers
+        });
         return Task.FromResult(OnboardingError.None);
     }, ct);
 
@@ -69,6 +72,7 @@ internal sealed partial class OnboardingStore
                     if (plan is null || (input.Action == "assign" && !plan.Available)) return OnboardingError.Invalid;
                     if (await db.Grants.CountAsync(g => g.OrganizationId == id && !g.Disabled, ct) > plan.MaxUsers)
                         return OnboardingError.Capacity;
+                    changes["planName"] = plan.Name;
                     org.AssignPlan(plan, input.RenewalDate ?? today.AddDays(plan.TermDays), now);
                     break;
                 case "suspend":
