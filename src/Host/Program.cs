@@ -1,11 +1,15 @@
+using System.Diagnostics;
 using DafPms.Host;
 using DafPms.Modules.Platform;
 using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.AddJsonConsole();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddOrganizationScopes();
 builder.Services.AddPlatform(builder.Configuration, builder.Environment);
+builder.Services.AddStrictCors(builder.Configuration);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddLocalSwagger();
@@ -20,12 +24,17 @@ builder.Services.AddProblemDetails(options =>
     {
         context.ProblemDetails.Extensions.TryAdd("code", context.ProblemDetails.Status switch
         {
+            400 => "invalid_request",
             401 => "authentication_required",
             403 => "permission_denied",
             404 => "not_found",
+            409 => "conflict",
             429 => "rate_limited",
+            503 => "service_unavailable",
             _ => "request_failed"
         });
+        context.ProblemDetails.Extensions.TryAdd("traceId",
+            Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
     };
 });
 
@@ -38,8 +47,12 @@ if (args is ["bootstrap-admin"])
     Environment.ExitCode = created ? 0 : 1;
     return;
 }
-app.UseExceptionHandler();
 app.UseStatusCodePages();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+app.UseSecurityHeaders(app.Environment);
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -51,6 +64,9 @@ if (app.Environment.IsDevelopment())
     });
 }
 app.UseRouting();
+app.UseStructuredRequestLogging();
+app.UseExceptionHandler();
+app.UseCors(CorsConfiguration.PolicyName);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseOrganizationScope();
@@ -60,6 +76,15 @@ app.MapPlatform();
 app.MapGet("/health", () => TypedResults.Ok(new HealthResponse("healthy")))
     .WithTags("Health").WithSummary($"Check host health with {HealthAccess.Permission}")
     .RequireAuthorization(HealthAccess.Permission);
+
+app.MapGet("/ready", async (IServiceProvider services, CancellationToken ct) =>
+    await services.CheckReadinessAsync(ct)
+        ? Results.Ok(new HealthResponse("ready"))
+        : Results.Problem(statusCode: 503, extensions: new Dictionary<string, object?> { ["code"] = "service_unavailable" }))
+    .WithTags("Health").WithSummary($"Check database readiness with {HealthAccess.Permission}")
+    .RequireAuthorization(HealthAccess.Permission)
+    .Produces<HealthResponse>(200)
+    .ProducesProblem(503);
 
 app.Run();
 

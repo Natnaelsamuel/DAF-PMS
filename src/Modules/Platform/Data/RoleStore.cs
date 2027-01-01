@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DafPms.Modules.Platform.Data;
 
 internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases companies,
-    ICurrentContext current, RoleAccess access) : IRoleStore
+    ICurrentContext current, RoleAccess access, TimeProvider clock) : IRoleStore
 {
     public async Task<RoleView[]> ListAsync(RoleArea area, int page, CancellationToken ct)
     {
@@ -50,9 +50,24 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
                 return new(result.Error);
             }
 
+            if (!result.Changed)
+            {
+                return result.Role is null ? new() : new(Role: RoleView.From(result.Role));
+            }
             if (company is not null)
             {
+                company.Set<CompanyAuditLog>().Add(CompanyAuditLog.Record(
+                    actor.AccountId, AuditAction(change), "CompanyRole",
+                    (result.Role?.Id ?? change.RoleId ?? Guid.Empty).ToString(),
+                    AuditDetails(change), clock.GetUtcNow()));
                 await company.SaveChangesAsync(ct);
+            }
+            else
+            {
+                identity.StaffAuditLogs.Add(StaffAuditLog.Record(
+                    actor.AccountId, AuditAction(change), "StaffRole",
+                    (result.Role?.Id ?? change.RoleId ?? Guid.Empty).ToString(),
+                    AuditDetails(change), clock.GetUtcNow()));
             }
             await identity.SaveChangesAsync(ct);
             if (transaction is not null)
@@ -76,7 +91,7 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
         }
     }
 
-    private sealed record PendingChange(RoleError Error = RoleError.None, Role? Role = null);
+    private sealed record PendingChange(RoleError Error = RoleError.None, Role? Role = null, bool Changed = true);
 
     private async Task<Principal?> ActorAsync(RoleArea area, CancellationToken ct)
     {
@@ -92,7 +107,7 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
             return new(actor.Id, Guid.Empty, null, null, false, actor.IsBootstrapAdministrator, true);
         }
 
-        var grant = await identity.Grants.SingleOrDefaultAsync(x =>
+        var grant = await identity.ActiveGrants.SingleOrDefaultAsync(x =>
             x.AccountId == actor.Id && x.OrganizationId == current.OrganizationId, ct);
         return grant is null ? null : new(actor.Id, Guid.Empty, grant.OrganizationId, grant.Id, false, false, false);
     }
@@ -141,6 +156,10 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
                 links.Remove(link);
                 account.RolesChanged();
             }
+            else
+            {
+                return new(Changed: false);
+            }
             return new();
         }
 
@@ -154,7 +173,7 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
             }
             if (change.Unchanged(role))
             {
-                return new(Role: role);
+                return new(Role: role, Changed: false);
             }
 
             var accounts = change.Area == RoleArea.Staff
@@ -177,6 +196,16 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
 
         return new(Role: role);
     }
+
+    private static string AuditAction(RoleChange change) =>
+        change.MemberId.HasValue
+            ? change.Remove ? "role.revoked" : "role.assigned"
+            : change.RoleId.HasValue ? "role.updated" : "role.created";
+
+    private static Dictionary<string, object?> AuditDetails(RoleChange change) =>
+        change.MemberId.HasValue
+            ? new Dictionary<string, object?> { ["memberId"] = change.MemberId }
+            : new Dictionary<string, object?> { ["name"] = change.Name, ["permissions"] = change.Codes };
 
     private Task<Account?> MemberAsync(RoleArea area, Guid member, CancellationToken ct) =>
         area == RoleArea.Staff

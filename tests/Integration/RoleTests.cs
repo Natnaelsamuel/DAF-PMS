@@ -154,7 +154,13 @@ public sealed partial class SignInTests
     private async Task<LoginGrant> AddMemberAsync(Guid account, Guid? organization = null)
     {
         await using var identity = _site.Open();
-        var grant = new LoginGrant(account, organization ?? Guid.NewGuid());
+        if (organization is null)
+        {
+            var company = Organization.Create("Fixture", Guid.NewGuid().ToString("N"), _site.Clock.GetUtcNow());
+            identity.Organizations.Add(company);
+            organization = company.Id;
+        }
+        var grant = new LoginGrant(account, organization.Value);
         identity.Add(grant);
         await identity.SaveChangesAsync(Ct);
         return grant;

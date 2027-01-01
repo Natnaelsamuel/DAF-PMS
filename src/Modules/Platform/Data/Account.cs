@@ -26,6 +26,18 @@ internal sealed class Account : IdentityUser<Guid>
         RevokeSessions();
     }
 
+    public void Reactivate() => Disabled = false;
+
+    public static Account Provision(string email, bool platformStaff = false) => new()
+    {
+        Id = Guid.NewGuid(),
+        UserName = email,
+        Email = email,
+        IsBootstrapAdministrator = false,
+        IsPlatformStaff = platformStaff,
+        MustChangePassword = true
+    };
+
     // Role assignment changes must invalidate every active organization session.
     public void RolesChanged() => RevokeSessions();
 
@@ -45,4 +57,9 @@ internal sealed class LoginGrant(Guid accountId, Guid organizationId)
     public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid AccountId { get; private set; } = accountId;
     public Guid OrganizationId { get; private set; } = organizationId;
+    public byte[] Version { get; private set; } = null!;
+    public bool Disabled { get; private set; }
+
+    public void Disable() => Disabled = true;
+    public void Reactivate() => Disabled = false;
 }

@@ -13,14 +13,37 @@ internal static class Permissions
     public const string ReadRoles = "platform.roles.read";
     public const string ManageRoles = "platform.roles.manage";
     public const string AssignRoles = "platform.roles.assign";
+    public const string ReadUsers = "platform.users.read";
+    public const string ManageUsers = "platform.users.manage";
+    public const string ReadSettings = "platform.settings.read";
+    public const string ManageSettings = "platform.settings.manage";
+    public const string ReadAudit = "platform.audit.read";
     public const string ReadStaffRoles = "platform.staffroles.read";
     public const string ManageStaffRoles = "platform.staffroles.manage";
     public const string AssignStaffRoles = "platform.staffroles.assign";
+    public const string ReadOrganizations = "platform.organizations.read";
+    public const string ManageOrganizations = "platform.organizations.manage";
+    public const string ReadStaffUsers = "platform.staffusers.read";
+    public const string ManageStaffUsers = "platform.staffusers.manage";
+    public const string ReadStaffAudit = "platform.staffaudit.read";
 
     public static readonly FrozenSet<string> Company =
-        new[] { ReadRoles, ManageRoles, AssignRoles }.ToFrozenSet(StringComparer.Ordinal);
+        new[]
+        {
+            ReadRoles, ManageRoles, AssignRoles,
+            ReadUsers, ManageUsers,
+            ReadSettings, ManageSettings,
+            ReadAudit
+        }.ToFrozenSet(StringComparer.Ordinal);
     public static readonly FrozenSet<string> Staff =
-        new[] { Health, ReadStaffRoles, ManageStaffRoles, AssignStaffRoles }.ToFrozenSet(StringComparer.Ordinal);
+        new[]
+        {
+            Health,
+            ReadStaffRoles, ManageStaffRoles, AssignStaffRoles,
+            ReadOrganizations, ManageOrganizations,
+            ReadStaffUsers, ManageStaffUsers,
+            ReadStaffAudit
+        }.ToFrozenSet(StringComparer.Ordinal);
 
     public static readonly FrozenSet<string> All = Company.Concat(Staff)
         .Concat([ChangePassword, Logout, Memberships]).ToFrozenSet(StringComparer.Ordinal);

@@ -21,13 +21,16 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
     {
         var hash = Hash(access);
         var now = clock.GetUtcNow();
+        var active = db.ActiveGrants;
         var principal = await (
             from session in db.Sessions.AsNoTracking()
             join user in db.Users on session.AccountId equals user.Id
             where session.AccessHash == hash && session.RevokedAt == null && session.AccessUntil > now
                   && session.SecurityStamp == user.SecurityStamp && !user.Disabled && user.EmailConfirmed
+                  && (session.GrantId == null || active.Any(g =>
+                      g.AccountId == user.Id && g.Id == session.GrantId))
             select new Principal(user.Id, session.Id,
-                db.Grants.Where(g => g.AccountId == user.Id && g.Id == session.GrantId)
+                db.Grants.Where(g => g.AccountId == user.Id && g.Id == session.GrantId && !g.Disabled)
                     .Select(g => (Guid?)g.OrganizationId).SingleOrDefault(),
                 session.GrantId, user.MustChangePassword, user.IsBootstrapAdministrator, user.IsPlatformStaff)
         ).SingleOrDefaultAsync(ct);
@@ -58,7 +61,9 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
         else
         {
             var user = await db.Users.SingleAsync(u => u.Id == session.AccountId, ct);
-            if (session.Active(user.SecurityStamp, clock.GetUtcNow()) && !user.Disabled && user.EmailConfirmed)
+            var grantActive = !session.GrantId.HasValue || await db.ActiveGrants.AnyAsync(g =>
+                g.AccountId == user.Id && g.Id == session.GrantId, ct);
+            if (session.Active(user.SecurityStamp, clock.GetUtcNow()) && !user.Disabled && user.EmailConfirmed && grantActive)
             {
                 db.Spent.Add(new SpentRefresh(hash, session.Id));
                 result = Rotate(session, user.MustChangePassword);
@@ -94,7 +99,8 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
     }
 
     public Task<Guid[]> MembershipsAsync(Guid user, int page, CancellationToken ct) =>
-        db.Grants.Where(x => x.AccountId == user).OrderBy(x => x.Id)
+        db.ActiveGrants.Where(x => x.AccountId == user)
+            .OrderBy(x => x.Id)
             .Skip((page - 1) * 50).Take(50).Select(x => x.Id).ToArrayAsync(ct);
 
     private Credentials Rotate(Session session, bool mustChange)

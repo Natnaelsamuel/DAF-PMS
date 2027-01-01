@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DafPms.Modules.Platform.Contracts</RootNamespace>
+  </PropertyGroup>
+</Project>

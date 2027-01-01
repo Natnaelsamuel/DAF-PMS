@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Modules/Platform/Platform.csproj" />
+    <ProjectReference Include="../Modules/Platform.Contracts/Platform.Contracts.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
     <ProjectReference Include="../Shared/Shared.csproj" />
