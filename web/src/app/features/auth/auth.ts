@@ -9,6 +9,7 @@ import { Icon } from '../../shared/icon';
 import { Skyline } from '../../shared/skyline';
 
 const steps = {
+  signup: ['signup', 'signupHint'], activate: ['activate', 'activateHint'],
   login: ['title', 'subtitle'], verify: ['verify', 'verifyHint'],
   recover: ['recover', 'recoverHint'], reset: ['reset', 'resetHint'],
   change: ['change', 'changeHint'], choose: ['choose', 'company'],
@@ -109,7 +110,11 @@ export class Auth {
         await this.session.post(resend ? 'request-verification' : 'forgot-password', { email });
         return resend ? this.notice.set('sent') : this.go('reset', 'sent');
       }
-      if ((step === 'verify' || step === 'reset') && (!code || this.code.invalid)) {
+      if (step === 'signup') {
+        await this.session.post('start-registration', { email });
+        return this.go('activate', 'sent');
+      }
+      if ((step === 'verify' || step === 'reset' || step === 'activate') && (!code || this.code.invalid)) {
         this.code.markAsTouched();
         return this.error.set('required');
       }
@@ -117,11 +122,17 @@ export class Auth {
         this.password.markAsTouched();
         return this.error.set('required');
       }
-      if ((step === 'change' || step === 'reset') && this.replacement.invalid) {
+      if ((step === 'change' || step === 'reset' || step === 'activate') && this.replacement.invalid) {
         this.replacement.markAsTouched();
         return this.error.set('rules');
       }
       switch (step) {
+        case 'activate':
+          await this.session.post('complete-registration', { email, code, newPassword });
+          this.go('login', 'verified');
+          await this.session.login(email, newPassword);
+          await this.router.navigateByUrl('/registrations');
+          return;
         case 'login':
         case 'choose': {
           if (step === 'choose' && !membershipId) return;
@@ -131,7 +142,8 @@ export class Auth {
             return this.go('choose');
           }
           this.password.reset();
-          await this.router.navigateByUrl(profile ? '/overview' : '/change-password');
+          await this.router.navigateByUrl(!profile ? '/change-password' :
+            !profile.activeCompany && this.session.allowed('platform.registrations.submit') ? '/registrations' : '/overview');
           return;
         }
         case 'change':

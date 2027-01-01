@@ -1,0 +1,89 @@
+@let text = t();
+<p>{{ catalog ? text.planHint : text.subscriptionHint }}</p>
+<app-feedback [screen]="this" />
+@if (catalog) {
+  <form class="panel" #form="ngForm" (ngSubmit)="publish()">
+    <h2>{{ text.publish }}</h2>
+    <fieldset [disabled]="busy()">
+      <div class="fields">
+        <label>{{ text.name }}<input name="name" [(ngModel)]="draft.name" required maxlength="100" /></label>
+        <label>{{ text.price }} · {{ text.etb }}<input name="price" type="number" [(ngModel)]="draft.price" required min="0" step="0.01" /></label>
+        <label>{{ text.term }}<input name="term" type="number" [(ngModel)]="draft.termDays" required min="1" max="3650" /></label>
+        <label>{{ text.maxUsers }}<input name="max" type="number" [(ngModel)]="draft.maxUsers" required min="1" /></label>
+      </div>
+      <button class="primary" type="submit" [disabled]="form.invalid">{{ text.publish }}<app-icon name="arrow" /></button>
+    </fieldset>
+  </form>
+  <div class="catalog">
+    @for (plan of plans(); track plan.id) {
+      <div class="panel plan" [class.retired]="!plan.available">
+        <div class="row"><h2>{{ plan.name }}</h2><app-icon name="layers" /></div>
+        <strong>{{ price(plan) }}</strong>
+        <p>{{ plan.termDays }} {{ text.days }} · {{ plan.maxUsers }} {{ text.users }}</p>
+        <button class="quiet" [disabled]="busy()" (click)="toggle(plan)">{{ plan.available ? text.retire : text.republish }}</button>
+      </div>
+    }
+  </div>
+} @else {
+  @for (row of list(); track row.id) {
+    <details>
+      <summary>
+        <span class="letter">{{ row.name.slice(0,1).toUpperCase() }}</span>
+        <div><strong>{{ row.name }}</strong><small>{{ row.plan }} @if (row.renewalDate) { · {{ p.date(row.renewalDate) }} }</small></div>
+        <span class="badge" [attr.data-state]="row.status">{{ text[row.status] }}</span><app-icon name="down" />
+      </summary>
+      <div class="body">
+        <dl>
+          <div><dt>{{ text.plan }}</dt><dd>{{ row.plan || text[row.status] }}</dd></div>
+          <div><dt>{{ text.users }}</dt><dd>{{ row.activeUsers }} @if (row.maxUsers) { / {{ row.maxUsers }} }</dd></div>
+          @if (row.renewalDate) { <div><dt>{{ text.renewalDate }}</dt><dd>{{ p.date(row.renewalDate) }}</dd></div> }
+        </dl>
+        <fieldset [disabled]="busy()">
+          <div class="actions">
+            <button class="quiet" (click)="edit(row,'assign')">{{ text.assign }}</button>
+            @if (row.planId) { <button class="quiet" (click)="edit(row,'renew')">{{ text.renew }}</button> }
+            @if (row.manuallySuspended) {
+              <button class="quiet" (click)="edit(row,'restore')">{{ text.restore }}</button>
+            } @else if (row.status !== 'Suspended') {
+              <button class="quiet danger" (click)="edit(row,'suspend')">{{ text.suspend }}</button>
+            }
+          </div>
+          @if (selected() === row.id) {
+            <div class="inset">
+              <h3>{{ text[action] }}</h3>
+              @if (action === 'assign') {
+                <p>{{ text.assignHint }}</p>
+                <label>{{ text.plan }}
+                  <select [(ngModel)]="planId">
+                    <option value="">{{ text.selectPlan }}</option>
+                    @for (plan of plans(); track plan.id) {
+                      <option [value]="plan.id">{{ plan.name }} · {{ price(plan) }} · {{ plan.termDays }} {{ text.days }} · {{ plan.maxUsers }} {{ text.users }}</option>
+                    }
+                  </select>
+                </label>
+                @if (!plans().length) { <p>{{ text.noPlans }}</p> }
+                <app-pager [page]="planPage()" [more]="plans().length === 50" (move)="movePlans($event)" />
+              }
+              @if (action === 'renew') {
+                <label>{{ text.renewalDate }} · {{ text.gregory }}<input type="date" [(ngModel)]="renewalDate" /></label>
+                @if (renewalDate) { <small>{{ p.date(renewalDate) }}</small> }
+              }
+              <label>{{ text.reason }}
+                <select [(ngModel)]="reason">
+                  <option value="" disabled>{{ text.reason }}</option>
+                  @for (key of reasons; track key) { <option [value]="key">{{ text[key] }}</option> }
+                </select>
+              </label>
+              <div class="actions">
+                <button class="primary" (click)="save(row)" [disabled]="!reason || (action === 'assign' && !planId) ||
+                  (action === 'renew' && !renewalDate)">{{ text.save }}</button>
+                <button class="quiet" (click)="selected.set(null)">{{ text.cancel }}</button>
+              </div>
+            </div>
+          }
+        </fieldset>
+      </div>
+    </details>
+  } @empty { @if (!busy() && !error()) { <p class="panel">{{ text.empty }}</p> } }
+}
+<app-pager [page]="number()" [more]="(catalog ? plans().length : list().length) === 50" (move)="move($event)" />

@@ -1,4 +1,7 @@
+import { onboardingMessages } from './onboarding-messages';
+
 const translations = {
+  ...onboardingMessages,
   brand: ['DAF PMS', 'DAF PMS'],
   product: ['Property management', 'የንብረት አስተዳደር'],
   language: ['አማርኛ', 'English'],
@@ -56,7 +59,7 @@ const translations = {
   menu: ['Menu', 'ምናሌ'],
   overview: ['Overview', 'አጠቃላይ እይታ'],
   workspace: ['Workspace', 'የሥራ ቦታ'],
-  noCompany: ['No active company membership. Contact your administrator.', 'ንቁ የድርጅት አባልነት የለዎትም። አስተዳዳሪዎን ያነጋግሩ።'],
+  noCompany: ['No active company membership. Open My registrations to apply or check your status.', 'ንቁ የድርጅት አባልነት የለዎትም። ለማመልከት ወይም ሁኔታዎን ለማየት ምዝገባዎቼን ይክፈቱ።'],
   organizations: ['Organizations', 'ድርጅቶች'],
   staff: ['DAFTech staff', 'የዳፍቴክ ሠራተኞች'],
   users: ['Users', 'ተጠቃሚዎች'],

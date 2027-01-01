@@ -45,7 +45,7 @@ export async function records(session: Session, p: Preferences, page: Page, numb
     case 'readiness':
       await session.get('/ready');
       return () => ({ headers: ['status'], rows: [[p.text().online]] });
-    case 'overview':
+    default:
       throw new Error('invalid_page');
   }
 }
