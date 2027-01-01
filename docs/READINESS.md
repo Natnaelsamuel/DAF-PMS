@@ -16,7 +16,7 @@ The [setup guide](../README.md) covers the .NET 10 SDK alongside .NET 11, pinned
 | P1-T3 | Core and client | Combine roles per active membership. DAFTech staff have no company access. Before enabling support, agree on who authorizes it, the permitted scope and the audit record. |
 | P1-T7 | Core and DAFTech | Require a verified email for the original submitter. Bind the application to that account and grant the first organization administrator role only at approval. |
 | P1-T5 | Client and Core | Confirm calendar display and input, fiscal-year needs and who reviews Amharic labels. Show the same date in both languages. |
-| P1-T7 | Management, Core and Finance | For each plan, supply limits and describe what remains available at expiry, during any grace period, after suspension and after payment correction. |
+| P1-T7 | Management, Core and Finance | DAFTech sets the ETB price, term and active user limit. Seven full days of grace precede suspension. The representative retains access to registration status. Authorized staff record manual changes and reasons until the Finance handoff is agreed. |
 | P1-T6 | Client and document owners | List accepted formats, size limits, retention periods and who can view each document after a role or occupancy ends. |
 | P2-T4 | Client, Core and Utility | Identify the committee representative and permitted buildings. Show who pays each charge before and after a change of owner. |
 | P2-T3 and P7-T4 | Client and project lead | Confirm whether imports are required. Identify source records, duplicates, missing organization assignments and reconciliation totals. |
