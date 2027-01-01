@@ -1,6 +1,6 @@
 # DAF Property Management System
 
-The ASP.NET Core API includes Platform sign-in, role management, shared organization interfaces and EF Core isolation rules. The standalone Angular page switches between English and Amharic. The sign-in UI is planned for P1-T5.
+The ASP.NET Core API includes Platform sign-in, role management, shared organization interfaces and EF Core isolation rules. The Angular web app provides account access and a permission-based workspace in English and Amharic.
 
 ## Local setup on Windows
 
@@ -55,9 +55,25 @@ Set-Location web
 npm.cmd start
 ```
 
-Open [localhost:4200](http://localhost:4200) and use the language button. The page runs independently of the API. Stop each process with Ctrl+C.
+Open [localhost:4200](http://localhost:4200). The Angular development server forwards `/api/**` and `/ready` to the local API on port 5080. Stop each process with Ctrl+C.
 
 `GET /health` checks host liveness. `GET /ready` checks SQL connectivity and returns 200 with `{"status":"ready"}` or 503 with `service_unavailable`. Both require `platform.health.read`. Anonymous calls return HTTP 401 with code `authentication_required`. Signed-in callers without permission receive 403. Bearer authentication also uses SQL Server.
+
+## Web shell
+
+1. Open [sign-in](http://localhost:4200/sign-in). Switch languages with the globe, then select the date to change calendar independently. Dates use Addis Ababa time. The moon button changes the illustration. The app respects the device's reduced motion preference.
+2. For a new administrator, complete [one-time setup](#first-daftech-administrator). Choose **Verify email** and enter the newest verification code from `%LOCALAPPDATA%\DAF-PMS\pickup`. Sign in with the temporary password, replace it and sign in again. Already verified users can sign in directly.
+3. Company users choose an active membership. The form keeps the password in memory during this step, ends the initial session and signs in for the selected membership. To switch companies, sign out and sign back in. DAFTech accounts go straight to the platform workspace.
+4. Check **Overview** and the permitted read-only lists. The overview shows up to five recent events when authorized. Use [Swagger](#platform-services-in-swagger) for management changes. On phones the menu holds account actions. Choose **Sign out** and confirm.
+5. Use **Forgot password?** to request a reset code. Development writes it to the newest `reset-*.txt` in the same private pickup folder. A successful password change or reset ends all sessions.
+
+Reload an authorized page after signing in. The app restores your account, active company and permissions before opening the page. If you reload while choosing a company, enter the password again to finish selecting it. A temporary password still requires replacement. After signing out, reload a protected URL and confirm that sign-in opens.
+
+Access tokens stay in memory. A host-only `Secure`, `HttpOnly`, `SameSite=Strict` cookie holds the rotating refresh token until the session's absolute expiry (seven days by default). Only language and calendar preferences go into local storage. Signing out revokes the server session and clears the cookie. If sign-out fails, retry before leaving a shared device.
+
+Angular sends `X-DAF-Browser: 1` on login, refresh, sign-out and password change. The API requires a matching Origin and same-origin fetch metadata for cookie mode. Keep the SPA and API on one HTTPS origin and preserve the original scheme and host at the API. For local development use `http://localhost:4200` with the supplied proxy and a browser supporting secure cookies on localhost. Cross-origin CORS settings do not enable cookie mode.
+
+Browser login and refresh return only the access token, access expiry, session ID and password-change flag. Browser refresh sends `{}` and returns 204 if the cookie is absent. The Swagger instructions below use the separate body-token format. API permissions remain authoritative. The routing and menu rules are in `web/src/app/core/pages.ts`.
 
 ## Environment configuration
 
@@ -112,6 +128,7 @@ Start the Host and send JSON to `http://localhost:5080/api/v1/auth` on the same 
 | `/request-verification`, `/forgot-password` | `email` | 202 regardless of account status. Eligible accounts receive a new local code. |
 | `/reset-password` | `email`, `code`, `newPassword` | 204 revokes all sessions. Request a new code after a rejected password. |
 | GET `/memberships?page=1` | None | Protected. Up to 50 membership IDs for the signed-in company user. Pass one at login for that organization. |
+| GET `/me?page=1` | None | Requires `platform.session.read` after any mandatory password change. Returns your email, staff flag, effective permissions, current company, up to 50 active membership choices and `hasMore`. Staff receive no companies. |
 
 For the first administrator, follow the first three rows in order. The temporary session permits password change and logout only. Sign in again, then use the new access token on `GET /health`. Disabling an account or changing its password invalidates its sessions.
 

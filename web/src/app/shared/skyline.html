@@ -1,0 +1,142 @@
+<svg [attr.viewBox]="panorama() ? '0 -120 800 980' : '0 0 800 980'" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop style="stop-color:var(--sky)"/><stop offset=".42" style="stop-color:var(--haze)"/>
+      <stop offset=".72" stop-color="#ec926b"/>
+    </linearGradient>
+    <linearGradient id="balcony" x2=".85" y2=".3">
+      <stop stop-color="#ffefc7"/><stop offset="1" stop-color="#e79b6d"/>
+    </linearGradient>
+    <linearGradient id="tower">
+      <stop stop-color="#f7b276"/><stop offset=".22" stop-color="#ffd895"/>
+      <stop offset=".27" stop-color="#83aaa3"/><stop offset=".78" stop-color="#518887"/>
+      <stop offset="1" stop-color="#386873"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop style="stop-color:var(--orb)" stop-opacity=".75"/><stop offset="1" stop-color="#ffe4a0" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="windows" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="5" height="6" fill="#355e69" opacity=".42"/>
+    </pattern>
+    <pattern id="fins" width="9" height="60" patternUnits="userSpaceOnUse">
+      <path d="M0 0v60" stroke="#0f4145" stroke-width="6"/>
+      <path d="M4 0v60" stroke="#e89d67" stroke-width="2"/>
+    </pattern>
+    <pattern id="rail" width="10" height="30" patternUnits="userSpaceOnUse">
+      <path d="M1 0v30" stroke="#163e40" stroke-width="1.6"/>
+    </pattern>
+    <pattern id="lights" width="164" height="143" patternUnits="userSpaceOnUse">
+      <path d="M20 72h3m42 16h2m39-62h2m28 80h3M12 22h1" stroke="white" stroke-width="2"/>
+    </pattern>
+    <g id="tree">
+      <path d="M-7 6L-2-83l-43-46 43 36 2-60 6 55 38-32-38 46 3 90" fill="#173f40"/>
+      <path d="M-81-111q-21-17 9-29-1-17 31-18 9-17 30-13 24-21 40 3 38-1 32 19 42 8 24 31-9 8-30 5-16 13-43 5-21 13-49 1-25 9-44-4" fill="currentColor"/>
+      <path d="M-83-125q-3-11 13-16 4-18 31-16 11-18 30-13 27-22 39 4 33-3 31 16-26-11-42 1-21-10-39 4-43 0-63 20" fill="#f7ce74" opacity=".31"/>
+    </g>
+    <g id="planter">
+      <path d="M0 0q-15-21 0-15-2-17 14-6 12-18 18 2 16-9 14 9 16-5 9 10" fill="#315c45"/>
+      <path d="M1-12q5-21 13-8 8-18 16 0l-11-2-3 10" fill="#8c9d53"/>
+      <path d="M-4 0h62v8H-4z" fill="#aa583d"/>
+    </g>
+    <filter id="grain"><feTurbulence baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="800" height="980" fill="url(#sky)"/>
+  <rect class="stars" width="800" height="415" fill="url(#lights)"/>
+  <circle cx="270" cy="285" r="270" fill="url(#halo)"/>
+  <circle class="orb" cx="270" cy="285" r="101" style="fill:var(--orb)"/>
+  <g class="cloud" fill="#fff3d5" opacity=".62">
+    <path d="M-90 204q54-28 93-21 20-19 51-12 39-37 92 10l87 20zM17 218l156-4 114 4z"/>
+    <path d="M315 128l62-9q23-29 43-18 36-44 84-5 53-9 63 8l104 18zM461 143l141-5 73 6z"/>
+    <path d="M-20 334l138-28 38 7 56-3 116 20z"/>
+  </g>
+  <g class="birds" fill="none" stroke="#254e51" stroke-width="3" stroke-linecap="round">
+    <path d="M327 173q12-2 18 8 5-13 17-15m21 32q7-3 12 3 3-8 11-9M295 145q6-1 9 4 4-7 9-7"/>
+  </g>
+  <path fill="#d79e77" opacity=".7" d="M0 347l51 20 55-4 85 34 103-10 71-35 40 3 66-23 89 2 240-72v438H0Z"/>
+  <path fill="#bd8870" d="M0 386l99-8 87 38 69 12 114-43 125-14 75-38 58 15 173-21v364H0Z"/>
+  <path fill="#668b82" d="M0 401l24-3 57 19 52 4 87 40 95-19 63-29 49 4 85-29 63-10 225-45v390H0Z"/>
+  <path fill="#467775" d="M0 451l40-9 126 32 91 10 56-13 45-2 96-27 140-24 206-58v319H0Z"/>
+  <g class="buildings">
+    @for (block of city; track block.x) {
+      <g [attr.transform]="'translate('+block.x+' '+block.y+')'">
+        <rect [attr.width]="block.width" height="150" [attr.fill]="$index%3 ? '#cbad8d' : '#90a698'"/>
+        <rect width="5" height="150" fill="#ffdb9a"/>
+        <rect [attr.width]="block.width" height="120" fill="url(#windows)"/>
+      </g>
+    }
+    <!-- A tapered glass tower above the ridge. -->
+    <path d="M316 570l12-228 17-31 19 31 13 228Z" fill="url(#tower)"/>
+    <path d="M345 310v-35m-17 67 17-31 18 31m-18-31-3 259" fill="none" stroke="#466468" stroke-width="2"/>
+    <path d="M318 560l12-213 15-29 17 29 13 213" fill="url(#windows)" opacity=".63"/>
+    <path d="M329 345l16-32-9 250-19 8z" fill="#fff1b6" opacity=".45"/>
+    <g fill="#2e6366">
+      <path d="M0 545h95v-22h65v40h94v-21h70v17h125v-43h96v-24h90v296H0Z"/>
+      <path d="M155 572V426h55v146" fill="#ebbd8c"/><path d="M210 426l21 10v136h-21" fill="#618382"/>
+      <path d="M166 433h40v139h-40z" fill="url(#windows)"/>
+    </g>
+    <path d="M5 550h83v112H5zm108-22h43v104h-43zm225 38h93v110h-93zm127-44h62v118h-62z" fill="url(#windows)"/>
+    <g transform="translate(0 603) skewY(-9)">
+      <rect width="420" height="400" fill="#234f51"/>
+      @for (y of levels.slice(0,6); track y) {
+        <g [attr.transform]="'translate(0 '+ y*.74 +')'">
+          <path d="M0 0h420v49H0Z" fill="#477472"/>
+          <path d="M0 0h420v9H0ZM0 0h148v58H0Z" fill="#f7cc97"/>
+          <path d="M0 12h146v36H0Z" fill="url(#fins)"/>
+          <path d="M153 15h264v38H153Z" fill="#173f45"/>
+          <path class="lit" d="M162 18h36v24h-36zm44 0h19v24h-19zm112 0h65v24h-65z" fill="var(--glass)"/>
+          <path d="M242 5h30v53h-30zM391 5h25v53h-25z" fill="#d88354"/>
+          <path d="M154 36h235v18H154z" fill="url(#rail)" stroke="#123939"/>
+          <use href="#planter" x="292" y="44"/>
+        </g>
+      }
+    </g>
+    <use href="#tree" transform="translate(370 840) scale(1.3)" color="#3e7660"/>
+    <use href="#tree" transform="translate(210 801) scale(.8)" color="#54815d"/>
+    <!-- West-facing apartment terraces and timber screens. -->
+    <g transform="translate(462 379) skewY(-23)">
+      <path d="M0 0h480v900H0Z" fill="#db8255"/>
+      <path d="M44 0v900h195V0Z" fill="#f9bc82"/>
+      @for (y of levels; track y) {
+        <g [attr.transform]="'translate(0 '+y+')'">
+          <path d="M0 0h460v64H0Z" fill="#173f46"/>
+          <path d="M0 0h460v24L0 10z" fill="#0b2e32"/>
+          <path d="M4 13h52v49H4Zm62 2h25v48H66zm33 2h40v46H99z" fill="var(--glass)"/>
+          <path class="lit" d="M98 18h41v35H98Z" fill="#d0996b"/>
+          <path d="M3 11l52 2-52 40zM66 15l25 1-25 25Z" fill="#ffe0a2" opacity=".55"/>
+          <path d="M157 0h42v79h-42Z" fill="#f1a469"/>
+          <path d="M155 0h15v79h-15Z" fill="#ffda96"/>
+          <path d="M210 0h45v79h-45Z" fill="#98492f"/>
+          <path d="M210 0h45v79h-45Z" fill="url(#fins)"/>
+          <path d="M266 16h106v46H266Z" fill="#628686"/>
+          <path d="M-21 37h175v26H-21zm283 0h131v26H262Z" fill="url(#rail)" stroke="#0a363b" stroke-width="2"/>
+          <path d="M-24 61h179v15H-24zm285 0h147v15H261Z" fill="url(#balcony)"/>
+          <path d="M-24 76h179v4H-24zm285 0h147v4H261Z" fill="#763c2b"/>
+          <use href="#planter" [attr.x]="y%2 ? 8 : 76" y="53"/>
+        </g>
+      }
+      <path d="M-27-21h500V1H-27Z" fill="#ffdfa5"/>
+      <path d="M-27 1h500v8H0Z" fill="#a35639"/>
+      <path d="M14-22v-27h380v27" fill="url(#rail)" stroke="#234f51" stroke-width="2"/>
+      <use href="#planter" x="45" y="-30"/><use href="#planter" x="238" y="-30"/>
+    </g>
+    <path d="M435 369l-51 33v359l77 30V388Z" fill="#214d50"/>
+    <path d="M435 369l-51 33 14 3 38-17z" fill="#ffcb92"/>
+    <path d="M397 409l34-15v421l-34-4z" fill="url(#fins)"/>
+    <path d="M719 269l81-35v643l-81 7z" fill="#c86d45"/>
+    <path d="M739 283l45-19v607l-45 8z" fill="url(#fins)"/>
+    <use href="#tree" transform="translate(561 959) scale(1.55)" color="#266151"/>
+    <use href="#tree" transform="translate(754 954) scale(2.28)" color="#11504b"/>
+    <use href="#tree" transform="translate(91 971) scale(2.05)" color="#174f49"/>
+    <use href="#tree" transform="translate(291 1014) scale(1.34)" color="#246256"/>
+    <path d="M0 860q90-68 150 1 100-56 143 21 95-74 190-25 87-87 162-39 55-70 155-59v229H0Z" fill="#0f3e3e"/>
+    <use href="#tree" transform="translate(-23 884) scale(1.8 2.7)" color="#103f41"/>
+    <use href="#tree" transform="translate(803 915) scale(1.3 2.6)" color="#0d383c"/>
+  </g>
+  <rect width="800" height="980" filter="url(#grain)" opacity=".095"/>
+</svg>
+<div class="row">
+  <span><app-icon name="pin" />{{ t().city }}</span>
+  <button type="button" [attr.aria-label]="night() ? t().day : t().night" (click)="night.set(!night())">
+    <app-icon [name]="night() ? 'sun' : 'moon'" />
+  </button>
+</div>

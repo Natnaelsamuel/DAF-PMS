@@ -34,6 +34,7 @@ internal sealed class SessionAuthentication(IOptionsMonitor<AuthenticationScheme
         identity.AddClaim(new Claim("permission", Permissions.Logout));
         if (!user.MustChangePassword)
         {
+            identity.AddClaim(new Claim("permission", Permissions.ReadSession));
             foreach (var code in user.Granted)
             {
                 identity.AddClaim(new Claim("permission", code));

@@ -47,21 +47,46 @@ internal static class SignInRoutes
         group.AddEndpointFilter(async (context, next) =>
         {
             context.HttpContext.Response.Headers.CacheControl = "no-store";
+            var request = context.HttpContext.Request;
+            if (BrowserSession.Requested(request) && !BrowserSession.IsSameOrigin(request))
+            {
+                return Error(403, "invalid_browser_origin");
+            }
             return await next(context);
         });
 
-        group.MapPost("/login", async (Login body, SignIn feature, CancellationToken ct) =>
-            Tokens(await feature.LoginAsync(body.Email, body.Password, body.MembershipId, ct)))
+        group.MapPost("/login", async (Login body, HttpContext context, SignIn feature, CancellationToken ct) =>
+            Tokens(context, await feature.LoginAsync(body.Email, body.Password, body.MembershipId, ct)))
             .AllowAnonymous().WithSummary("Sign in with a verified email")
             .WithDescription("Omit membershipId for a platform account or to list your memberships. " +
                 "Copy accessToken into Authorize. If mustChangePassword is true, change your password and sign in again.")
             .Produces<Credentials>().ProducesProblem(401);
 
-        group.MapPost("/refresh", async (Refresh body, SignIn feature, CancellationToken ct) =>
-            Tokens(await feature.RefreshAsync(body.RefreshToken, ct)))
+        group.MapPost("/refresh", async (Refresh body, HttpContext context, SignIn feature, CancellationToken ct) =>
+        {
+            if (!BrowserSession.Requested(context.Request))
+            {
+                return Tokens(context, await feature.RefreshAsync(body.RefreshToken, ct));
+            }
+            if (body.RefreshToken is not null)
+            {
+                return Error(400, "invalid_request");
+            }
+            var cookie = BrowserSession.Read(context.Request);
+            if (cookie is null)
+            {
+                return Results.NoContent();
+            }
+            var result = await feature.RefreshAsync(cookie, ct);
+            if (result is null)
+            {
+                BrowserSession.Clear(context);
+            }
+            return Tokens(context, result);
+        })
             .AllowAnonymous().WithSummary("Replace both tokens using the latest refresh token")
             .WithDescription("Reusing an old refresh token revokes the session. Update Authorize with the new access token.")
-            .Produces<Credentials>().ProducesProblem(401);
+            .Produces<Credentials>().Produces(204).ProducesProblem(400).ProducesProblem(401).ProducesProblem(403);
 
         group.MapPost("/request-verification", async (EmailRequest body, SignIn feature, CancellationToken ct) =>
         {
@@ -83,16 +108,39 @@ internal static class SignInRoutes
             Confirmed(await feature.RecoverAsync(body.Email, body.Code, body.NewPassword, ct)))
             .AllowAnonymous().WithSummary("Reset your password with a recovery code").Produces(204).ProducesProblem(400);
 
-        group.MapPost("/change-password", async (Change body, ClaimsPrincipal principal, SignIn feature,
-            CancellationToken ct) => Confirmed(await feature.ChangeAsync(UserId(principal), SessionId(principal),
-                body.CurrentPassword, body.NewPassword, ct))).RequireAuthorization(Permissions.ChangePassword)
+        group.MapPost("/change-password", async (Change body, HttpContext context, SignIn feature,
+            CancellationToken ct) =>
+        {
+            var changed = await feature.ChangeAsync(UserId(context.User), SessionId(context.User),
+                body.CurrentPassword, body.NewPassword, ct);
+            if (changed)
+            {
+                BrowserSession.Clear(context);
+            }
+            return Confirmed(changed);
+        }).RequireAuthorization(Permissions.ChangePassword)
             .WithSummary("Replace your password and end all sessions").Produces(204).ProducesProblem(400);
 
-        group.MapPost("/logout", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct) =>
+        group.MapPost("/logout", async (HttpContext context, ISessions sessions, CancellationToken ct) =>
         {
-            await sessions.LogoutAsync(UserId(principal), SessionId(principal), ct);
+            await sessions.LogoutAsync(UserId(context.User), SessionId(context.User), ct);
+            BrowserSession.Clear(context);
             return Results.NoContent();
         }).RequireAuthorization(Permissions.Logout).WithSummary("End this session").Produces(204);
+
+        group.MapGet("/me", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct, int page = 1) =>
+        {
+            if (page is < 1 or > 1000000)
+            {
+                return Error(400, "invalid_page");
+            }
+            var profile = await sessions.DescribeAsync(UserId(principal), SessionId(principal),
+                principal.FindAll("permission").Select(claim => claim.Value).Order(StringComparer.Ordinal).ToArray(),
+                page, ct);
+            return profile is null ? Error(401, "authentication_required") : Results.Ok(profile);
+        }).RequireAuthorization(Permissions.ReadSession)
+            .WithSummary("Show my current permissions and active company memberships")
+            .Produces<SessionView>().ProducesProblem(400).ProducesProblem(401).ProducesProblem(403);
 
         group.MapGet("/memberships", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct,
             int page = 1) => page is < 1 or > 1000000
@@ -105,8 +153,9 @@ internal static class SignInRoutes
     private static Guid UserId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private static Guid SessionId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue("sid")!);
 
-    private static IResult Tokens(Credentials? result) =>
-        result is null ? Error(401, "invalid_credentials") : Results.Ok(result);
+    private static IResult Tokens(HttpContext context, Credentials? result) =>
+        result is null ? Error(401, "invalid_credentials") :
+        BrowserSession.Requested(context.Request) ? BrowserSession.Issue(context, result) : Results.Ok(result);
 
     private static IResult Confirmed(bool result) =>
         result ? Results.NoContent() : Error(400, "invalid_confirmation");

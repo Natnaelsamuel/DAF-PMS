@@ -9,6 +9,7 @@ internal static class Permissions
     public const string ChangePassword = "platform.password.change";
     public const string Logout = "platform.session.end";
     public const string Memberships = "platform.membership.list";
+    public const string ReadSession = "platform.session.read";
     public const string Health = "platform.health.read";
     public const string ReadRoles = "platform.roles.read";
     public const string ManageRoles = "platform.roles.manage";
@@ -46,7 +47,7 @@ internal static class Permissions
         }.ToFrozenSet(StringComparer.Ordinal);
 
     public static readonly FrozenSet<string> All = Company.Concat(Staff)
-        .Concat([ChangePassword, Logout, Memberships]).ToFrozenSet(StringComparer.Ordinal);
+        .Concat([ChangePassword, Logout, Memberships, ReadSession]).ToFrozenSet(StringComparer.Ordinal);
 
     public static FrozenSet<string> Delegable(RoleArea area) => area == RoleArea.Company ? Company : Staff;
 }

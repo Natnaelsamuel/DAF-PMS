@@ -22,6 +22,7 @@ internal sealed class Credentials(string accessToken, string refreshToken, DateT
     public DateTimeOffset AccessUntil => accessUntil;
     public DateTimeOffset RefreshUntil => refreshUntil;
     public bool MustChangePassword => mustChangePassword;
+    internal Guid SessionId { get; init; }
 }
 
 internal sealed record Principal(Guid AccountId, Guid SessionId, Guid? OrganizationId, Guid? GrantId,
@@ -45,8 +46,13 @@ internal interface IAccounts
     Task<bool> ChangeAsync(Guid user, Guid session, string current, string replacement, CancellationToken ct);
 }
 
+internal sealed record CompanyChoice(Guid MembershipId, string Name);
+internal sealed record SessionView(string Email, bool PlatformStaff, string[] Permissions,
+    CompanyChoice? ActiveCompany, CompanyChoice[] Companies, bool HasMore);
+
 internal interface ISessions
 {
+    Task<SessionView?> DescribeAsync(Guid user, Guid session, string[] permissions, int page, CancellationToken ct);
     Task<Principal?> AuthenticateAsync(string access, CancellationToken ct);
     Task<Credentials?> RefreshAsync(string refresh, CancellationToken ct);
     Task LogoutAsync(Guid user, Guid session, CancellationToken ct);

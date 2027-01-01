@@ -1,0 +1,40 @@
+:host {display:block;min-height:100svh;background:#f4f7f5}
+aside {background:white;border-right:1px solid var(--line);width:250px;position:fixed;inset:0 auto 0 0;
+  padding:30px 18px;display:flex;flex-direction:column;gap:44px;overflow:auto}
+app-brand {margin-left:10px}
+nav,.account {display:grid;gap:6px;font-size:14px}
+aside a,aside button {justify-content:start;gap:14px;color:var(--muted);padding:13px;border-radius:12px}
+aside a:hover,aside button:hover {background:#f4f7f5}
+aside [aria-current] {background:var(--pale);color:var(--accent)}
+.account {margin-top:auto;border-top:1px solid var(--line);padding-top:15px}
+strong {overflow-wrap:anywhere;margin:12px}
+main,header {margin-left:250px}
+header {height:76px;padding:0 5%;border-bottom:1px solid var(--line);background:white}
+header button {display:none}
+section {max-width:1260px;margin:auto;padding:36px 5%;animation:enter .4s ease-out}
+p {margin:0 0 6px;color:var(--muted);overflow-wrap:anywhere}
+app-skyline {height:clamp(180px,24vh,270px);margin:26px 0;border-radius:22px}
+.tiles {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+.tiles a,article {background:white;border:1px solid var(--line);border-radius:16px}
+.tiles a {display:grid;grid-template-columns:1fr auto;font-size:14px;padding:18px;gap:16px}
+.tiles a:hover {transform:translateY(-3px);border-color:var(--accent);box-shadow:0 6px 25px #183a3010}
+.tiles app-icon:first-child {grid-column:span 2;color:var(--accent);font-size:19px}
+article {margin-top:26px;padding:8px;overflow:hidden}
+article>.row {padding:16px}
+.link {font-size:13px}
+@media(max-width:850px){
+  main,header {margin:0}header {height:64px;padding:0 12px;position:sticky;top:0;z-index:1}header button {display:flex}
+  aside.open + main {display:none}
+  aside {display:none;position:static;width:100%;padding:16px;gap:14px}
+  aside.open {display:flex}
+  section {padding-top:22px}
+  .tiles {grid-template-columns:repeat(2,1fr);gap:10px}
+  .tiles a {padding:12px;font-size:13px;gap:6px}
+  .tiles app-icon:last-child {display:none}
+  h2 {font-size:16px}article>.row {padding:10px}
+}
+@media(max-width:350px){
+  header {padding-inline:4px;gap:0}
+  .tiles {grid-template-columns:minmax(0,1fr)}
+  .tiles a {display:flex;justify-content:flex-start;gap:12px}
+}

@@ -13,7 +13,11 @@
     "@angular/common": "22.3.4",
     "@angular/compiler": "22.3.4",
     "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
     "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "@fontsource-variable/manrope": "6.0.0",
+    "@fontsource-variable/noto-sans-ethiopic": "6.0.1",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },

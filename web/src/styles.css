@@ -1,51 +1,54 @@
-body {
-  margin: 0;
-  font-family: system-ui, "Nyala", sans-serif;
-  color: #153742;
-  background: #f5f8f7;
+@font-face {
+  font-family:Manrope; font-weight:200 800; font-display:swap;
+  src:url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
 }
-
-main {
-  display: grid;
-  min-height: 100svh;
-  place-content: center;
-  justify-items: center;
-  padding-inline: 1.25rem;
-  text-align: center;
+@font-face {
+  font-family:Ethiopic; font-weight:100 900; font-display:swap;
+  src:url('@fontsource-variable/noto-sans-ethiopic/files/noto-sans-ethiopic-ethiopic-wght-normal.woff2') format('woff2');
 }
-
-.mark {
-  width: 3rem;
-  height: 3rem;
-  background: #08736a;
-  clip-path: polygon(0 100%, 0 37%, 28% 23%, 28% 100%, 36% 100%, 36% 14%, 64% 0,
-    64% 100%, 72% 100%, 72% 43%, 100% 56%, 100% 100%);
+:root {
+  --ink:#142f30; --muted:#5c6e71; --accent:#09685c; --pale:#e7f4ee; --line:#dce4e1;
+  color:var(--ink); background:#fdfdfb; font:500 15px/1.5 Manrope,Ethiopic,sans-serif;
 }
-
-p {
-  font-weight: 800;
-  letter-spacing: .2em;
-  margin: 1.25rem 0 .5rem;
-}
-
-h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 4vw, 2.75rem);
-  text-wrap: balance;
-}
-
-button {
-  margin-top: 2rem;
-  border: 1px solid #99c2bb;
-  border-radius: 2rem;
-  color: #04635c;
-  background: white;
-  padding: .6rem 1.5rem;
-  min-height: 44px;
-  cursor: pointer;
-  font: inherit;
-}
-
-button:hover {
-  background: #e4f2ef;
+* {box-sizing:border-box}
+body,h1,h2,p {margin:0}
+h1,h2 {letter-spacing:-.05em;line-height:1.17;font-weight:800}
+:lang(am) :is(h1,h2) {letter-spacing:0;line-height:1.42}
+h1 {font-size:clamp(28px,3vw,40px)}
+h2 {font-size:20px;letter-spacing:-.025em}
+a,button,select,input {font:inherit; color:inherit}
+a,button {display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font-weight:750;text-decoration:none;cursor:pointer;transition:all .2s ease}
+button {background:none;border:0;padding:0}
+button:disabled {cursor:default;opacity:.6}
+:focus-visible {outline:3px solid #d4804e;outline-offset:3px}
+.row {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.link {color:var(--accent)}
+.link:hover {text-decoration:underline;text-underline-offset:4px}
+.quiet,.icon {font-size:14px;border-radius:10px;min-height:40px;padding:0 11px}
+.icon {font-size:16px;min-width:40px}
+.quiet:hover,.icon:hover {background:var(--pale);color:var(--accent)}
+.primary {background:var(--accent);color:white;border-radius:12px;min-height:53px;padding:12px 20px;
+  box-shadow:0 4px 8px #10483a1a, inset 0 1px #ffffff26;font-size:16px}
+.primary:hover:enabled {background:#075449;transform:translateY(-2px);box-shadow:0 6px 14px #11443830}
+.primary app-icon {transition:transform .2s}
+.primary:hover app-icon {transform:translateX(4px)}
+app-field label {font-size:14px;font-weight:750}
+.field {display:flex;align-items:center;gap:11px;height:53px;padding:0 6px 0 16px;margin-top:8px;
+  background:white;border:1px solid #cdd8d5;border-radius:12px;color:var(--muted);
+  box-shadow:0 2px 3px #122e2906;transition:.2s ease}
+.field:focus-within {border-color:var(--accent);box-shadow:0 0 0 4px #09776613}
+.field input {border:none;outline:none;min-width:0;flex:1;color:var(--ink);background:none;font-size:16px}
+.field input::placeholder {color:#788789;font-size:14px}
+.field.invalid {border-color:#b6462d}
+[role=alert],[role=status] {padding:12px 16px;border-radius:10px;margin:14px 0;background:var(--pale);
+  color:var(--accent);font-size:14px}
+[role=alert] {background:#ffede5;color:#932c19}
+.pager {margin:16px 0;font-size:14px}
+.spinner {height:18px;width:18px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin {to {transform:rotate(360deg)}}
+@keyframes enter {from {opacity:0;transform:translateY(9px)} to {opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
