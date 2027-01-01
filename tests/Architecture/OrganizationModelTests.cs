@@ -39,7 +39,8 @@ public class OrganizationModelTests
         using var db = new IdentityDatabase(new DbContextOptionsBuilder<IdentityDatabase>().UseSqlServer().Options);
         Type[] reviewed = [typeof(Account), typeof(LoginGrant), typeof(Session), typeof(SpentRefresh),
             typeof(EmailChallenge), typeof(IdentityUserClaim<Guid>), typeof(IdentityUserLogin<Guid>),
-            typeof(IdentityUserToken<Guid>), typeof(StaffRole), typeof(StaffAssignment)];
+            typeof(IdentityUserToken<Guid>), typeof(StaffRole), typeof(StaffAssignment),
+            typeof(Organization), typeof(StaffAuditLog)];
         var entities = db.Model.GetEntityTypes().ToArray();
         Assert.Equal(reviewed.Length, entities.Length);
         foreach (var entity in entities)

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Threading.RateLimiting;
+using DafPms.Modules.Platform.Contracts;
 using DafPms.Modules.Platform.Data;
 using DafPms.Modules.Platform.Endpoints;
 using DafPms.Modules.Platform.Features;
@@ -49,6 +50,19 @@ public static class PlatformRegistration
         services.AddScoped<RoleAccess>();
         services.AddScoped<IRoleStore, RoleStore>();
         services.AddScoped<RoleManagement>();
+        services.AddScoped<IOrganizationStore, OrganizationStore>();
+        services.AddScoped<OrganizationManagement>();
+        services.AddScoped<IUserStore, UserStore>();
+        services.AddScoped<UserManagement>();
+        services.AddScoped<ISettingsStore, SettingsStore>();
+        services.AddScoped<SettingsManagement>();
+        services.AddScoped<AuditStore>();
+        services.AddScoped<IAuditWriter>(provider => provider.GetRequiredService<AuditStore>());
+        services.AddScoped<IAuditQueryStore>(provider => provider.GetRequiredService<AuditStore>());
+        services.AddScoped<AuditManagement>();
+        services.AddScoped<INumberingService, NumberingService>();
+        services.AddScoped<OutboxService>();
+        services.AddScoped<IOutboxWriter>(provider => provider.GetRequiredService<OutboxService>());
         services.AddScoped<IAccounts, Accounts>();
         services.AddScoped<Sessions>();
         services.AddScoped<ISessions>(provider => provider.GetRequiredService<Sessions>());
@@ -90,6 +104,23 @@ public static class PlatformRegistration
     {
         SignInRoutes.Map(routes);
         RoleRoutes.Map(routes);
+        OrganizationRoutes.Map(routes);
+        UserRoutes.Map(routes);
+        SettingsRoutes.Map(routes);
+        AuditRoutes.Map(routes);
+    }
+
+    public static async Task<bool> CheckReadinessAsync(this IServiceProvider services, CancellationToken ct)
+    {
+        try
+        {
+            var db = services.GetRequiredService<IdentityDatabase>();
+            return await db.Database.CanConnectAsync(ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     public static async Task<bool> BootstrapAdministratorAsync(this IServiceProvider services,

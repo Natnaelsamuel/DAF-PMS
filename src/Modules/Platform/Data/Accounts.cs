@@ -135,8 +135,12 @@ internal sealed class Accounts(IdentityDatabase db, UserManager<Account> users, 
             return true;
         }, ct);
 
-    public Task<Credentials?> LoginAsync(string email, string password, Guid? grant, CancellationToken ct) =>
-        SaveAsync<Credentials?>(async () =>
+    public async Task<Credentials?> LoginAsync(string email, string password, Guid? grant, CancellationToken ct)
+    {
+        // Keep the membership and organization active until the new session is saved.
+        await using var transaction = grant.HasValue && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct) : null;
+        var result = await SaveAsync<Credentials?>(async () =>
         {
             var account = await users.FindByEmailAsync(email);
             if (account is null || account.Disabled || !account.EmailConfirmed || await users.IsLockedOutAsync(account))
@@ -151,13 +155,19 @@ internal sealed class Accounts(IdentityDatabase db, UserManager<Account> users, 
             }
 
             if (grant.HasValue && (account.MustChangePassword || account.IsPlatformStaff ||
-                !await db.Grants.AnyAsync(g => g.AccountId == account.Id && g.Id == grant, ct)))
+                !await db.ActiveGrants.AnyAsync(g => g.AccountId == account.Id && g.Id == grant, ct)))
             {
                 return null;
             }
 
             return sessions.Start(account, grant);
         }, ct);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+        return result;
+    }
 
     public Task<bool> ChangeAsync(Guid user, Guid session, string current, string replacement, CancellationToken ct) =>
         SaveAsync(async () =>

@@ -4,10 +4,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DafPms.Modules.Platform.Data;
 
-internal sealed class IdentityDatabase(DbContextOptions<IdentityDatabase> options)
-    : IdentityUserContext<Account, Guid>(options)
+internal sealed class IdentityDatabase : IdentityUserContext<Account, Guid>
 {
+    public IdentityDatabase(DbContextOptions<IdentityDatabase> options)
+        : base(options) => SavingChanges += AuditStore.EnforceAppendOnly;
+
+    public DbSet<Organization> Organizations => Set<Organization>();
+    public DbSet<StaffAuditLog> StaffAuditLogs => Set<StaffAuditLog>();
     public DbSet<LoginGrant> Grants => Set<LoginGrant>();
+    public IQueryable<LoginGrant> ActiveGrants => Grants.Where(grant => !grant.Disabled &&
+        Organizations.Any(org => org.Id == grant.OrganizationId && org.Status == OrganizationStatus.Active));
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<SpentRefresh> Spent => Set<SpentRefresh>();
     public DbSet<EmailChallenge> Challenges => Set<EmailChallenge>();
@@ -27,6 +33,9 @@ internal sealed class IdentityDatabase(DbContextOptions<IdentityDatabase> option
 
         var grant = model.Entity<LoginGrant>();
         grant.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId);
+        grant.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+        grant.Property(x => x.Version).IsRowVersion();
         grant.HasAlternateKey(x => new { x.AccountId, x.Id });
         grant.HasIndex(x => new { x.AccountId, x.OrganizationId }).IsUnique();
         grant.HasIndex(x => new { x.OrganizationId, x.Id }).IsUnique();
@@ -64,5 +73,23 @@ internal sealed class IdentityDatabase(DbContextOptions<IdentityDatabase> option
         code.HasOne<Account>().WithOne().HasForeignKey<EmailChallenge>(x => x.AccountId);
         code.Property(x => x.Digest).HasMaxLength(32);
         code.Property(x => x.Version).IsRowVersion();
+
+        var org = model.Entity<Organization>();
+        org.ToTable("Organizations");
+        org.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        org.Property(x => x.NormalizedName).HasMaxLength(200).IsRequired();
+        org.Property(x => x.Tin).HasMaxLength(64).IsRequired();
+        org.Property(x => x.NormalizedTin).HasMaxLength(64).IsRequired();
+        org.HasIndex(x => x.NormalizedTin).IsUnique();
+        org.HasIndex(x => new { x.NormalizedName, x.Id });
+        org.Property(x => x.Version).IsRowVersion();
+
+        var staffAudit = model.Entity<StaffAuditLog>();
+        staffAudit.ToTable("StaffAuditLogs");
+        staffAudit.Property(x => x.Action).HasMaxLength(100).IsRequired();
+        staffAudit.Property(x => x.EntityType).HasMaxLength(100).IsRequired();
+        staffAudit.Property(x => x.EntityId).HasMaxLength(128).IsRequired();
+        staffAudit.Property(x => x.ChangesJson).IsRequired();
+        staffAudit.HasIndex(x => new { x.OccurredAt, x.Id });
     }
 }

@@ -36,12 +36,9 @@ public sealed partial class SignInTests
     {
         var owner = await RegisterAsync(_email, _password);
         var other = await RegisterAsync(Email(), Password());
-        await using var db = _site.Open();
-        var first = new LoginGrant(owner, Guid.NewGuid());
-        var second = new LoginGrant(owner, Guid.NewGuid());
-        var foreign = new LoginGrant(other, first.OrganizationId);
-        db.Grants.AddRange(first, second, foreign);
-        await db.SaveChangesAsync(Ct);
+        var first = await AddMemberAsync(owner);
+        var second = await AddMemberAsync(owner);
+        var foreign = await AddMemberAsync(other, first.OrganizationId);
 
         var unscoped = await LoginAsync();
         var result = await GetAsync("memberships", unscoped, 200);
