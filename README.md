@@ -14,7 +14,7 @@ If the local database is absent, create it once in SQL Server Management Studio 
 sqlcmd.exe -S localhost -E -C -b -d master -Q "IF DB_ID(N'dafpms') IS NULL EXEC(N'CREATE DATABASE [dafpms]');"
 ```
 
-Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. The account needs permission to create tables and schemas in this isolated database. Tests run the Identity migration under random schema names and roll back fixture tables and synthetic data. They also work on an empty `dafpms`.
+Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. The account needs permission to create tables and schemas in this isolated database. Tests run migrations under random schema names and roll back fixture tables and synthetic data. The concurrency test shares two randomly named SQL Server temporary tables across independent connections. SQL Server releases them when the connections close. Tests also work on an empty `dafpms`.
 
 ## Restore a fresh clone
 
@@ -57,7 +57,7 @@ npm.cmd start
 
 Open [localhost:4200](http://localhost:4200) and use the language button. The page runs independently of the API. Stop each process with Ctrl+C.
 
-`GET /health` checks host liveness. Anonymous calls return HTTP 401 with code `authentication_required`. Signed-in callers without `platform.health.read` receive 403. Only an authorized caller receives 200 with `{"status":"healthy"}`.
+`GET /health` checks host liveness. `GET /ready` checks SQL connectivity and returns 200 with `{"status":"ready"}` or 503 with `service_unavailable`. Both require `platform.health.read`. Anonymous calls return HTTP 401 with code `authentication_required`. Signed-in callers without permission receive 403. Bearer authentication also uses SQL Server.
 
 ## Environment configuration
 
@@ -85,7 +85,7 @@ try {
 }
 ```
 
-The command refuses a second bootstrap account. Development writes only the code to `%LOCALAPPDATA%\DAF-PMS\pickup\verify-*.txt` or `reset-*.txt`. Use the newest file for your request, then remove it. No real email is sent. Outside Development, delivery and bootstrap are disabled pending an approved delivery service.
+Enter the email address in the **Username** field. The command refuses a second bootstrap account. Development writes only the code to `%LOCALAPPDATA%\DAF-PMS\pickup\verify-*.txt` or `reset-*.txt`. Use the newest file for your request, then remove it. No real email is sent. Outside Development, delivery and bootstrap are disabled pending an approved delivery service.
 
 ### Manual testing with Swagger
 
@@ -119,13 +119,13 @@ Defaults are 10 minutes per access token and 7 days per session. Codes expire af
 
 ### Roles and permissions
 
-Use [Swagger](http://localhost:5080/swagger) with the access token from a fresh login. The first DAFTech administrator has the four explicit staff permissions. Try `GET /api/v1/staff-roles/permissions` for 200 and `GET /api/v1/roles` for 403. To create a staff role, send the following JSON to `POST /api/v1/staff-roles`.
+Use [Swagger](http://localhost:5080/swagger) with the access token from a fresh login. The first DAFTech administrator has explicit staff permissions. Try `GET /api/v1/staff-roles/permissions` for 200 and `GET /api/v1/roles` for 403. To create a staff role, send the following JSON to `POST /api/v1/staff-roles`.
 
 ```json
 { "name": "Health monitor", "permissions": ["platform.health.read"] }
 ```
 
-Expect 200 and a role ID and version. Repeating the same name returns 409. Roles do not confer access until assigned. User provisioning comes in P1-T4 and the first company administrator is assigned at approval in P1-T7.
+Expect 200 and a role ID and version. Repeating the same name returns 409. Roles confer access only after assignment. The first company administrator is assigned at approval in P1-T7.
 
 Both route groups support the same operations. The base path `/api/v1/roles` uses membership IDs in the active organization. The base path `/api/v1/staff-roles` uses DAFTech staff account IDs. Company permissions never transfer across companies and staff roles give no company access.
 
@@ -140,6 +140,23 @@ Both route groups support the same operations. The base path `/api/v1/roles` use
 Permissions combine across roles in the active membership. You cannot change your own assignments, edit a role assigned to you, or delegate permissions you lack. Foreign and missing IDs return 404. Role edits and assignment changes invalidate affected accounts' sessions in the same transaction. Repeated identical requests preserve sessions.
 
 Define permission codes in [Permissions.cs](src/Modules/Platform/Features/Permissions.cs). Every API route needs a policy from this catalog or a reviewed method and path in [PermissionTests.cs](tests/Integration/PermissionTests.cs). The fallback policy denies access.
+
+### Platform services in Swagger
+
+Sign in as the DAFTech administrator and use **Authorize**. These operations persist changes in your development database.
+
+1. Check `GET /ready` for 200. Use `POST /api/v1/staff-users` with `email` and a unique `temporaryPassword`. Save the returned `accountId`.
+2. Verify the new account using the local code, sign in, and change the temporary password. A fresh login for this staff member should get 403 on `GET /ready` before role assignment.
+3. Authorize as the administrator again. Assign the Health monitor role using `PUT /api/v1/staff-roles/{id}/members/{memberId}` with the role ID and staff account ID. Expect 204. Inspect `GET /api/v1/staff-audit-logs` for the assignment.
+4. Sign in again as that member. Expect 200 on `GET /ready` and 403 on `GET /api/v1/organizations`. If roles changed before verification, request a fresh verification code.
+
+Authorized DAFTech staff manage the organization directory at `/api/v1/organizations` using a name, unique TIN and the current version for changes. Deactivation ends company sessions. Creating a directory entry gives nobody a company role. Self-registration, approval and first administrator assignment remain P1-T7.
+
+Company sessions use `/api/v1/users`, `/api/v1/organization/settings` and `/api/v1/audit-logs`. A new account needs a temporary password. An existing company account can join another organization with the same email and no password change. Disabling a membership leaves other companies accessible. Use the version from the most recent settings response when saving changes.
+
+Development allows browser requests from `http://localhost:4200`. Configure other exact origins with `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1` and so on. The default list is empty. API errors include a stable code and trace ID. Request logs use route templates and trace IDs.
+
+Platform's numbering, audit and outbox writers run in the active organization scope. Use `OrganizationJobRunner` for company jobs. Outbox dispatch is invoked by a consumer, with retries on a later dispatch. Handlers must deduplicate by message ID because delivery can repeat after a crash. The platform has no external delivery worker yet.
 
 ## Verify
 

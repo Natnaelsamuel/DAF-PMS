@@ -8,7 +8,8 @@
 | DOC-02 | Merged | task/DOC-02-company-onboarding | Codex | PR #4 merged | [Project draft 0.7](PROJECT.md) and [Phase 1 onboarding](phases/phase-1.md). Planning only. |
 | P1-T1 | Merged | task/P1-T1-organization-isolation | Codex | PR #5 merged | [Organization isolation](../README.md#organization-isolation) for requests, jobs and EF Core. |
 | P1-T2 | Merged | task/P1-T2-sign-in | Codex | PR #6 merged | [Sign-in API](../README.md#sign-in-api), environment settings, first Platform migration and one-time administrator setup. |
-| P1-T3 | Ready for review | task/P1-T3-roles-permissions | Codex | Pending | [Company and DAFTech roles](../README.md#roles-and-permissions), permission catalog, endpoint checks and session revocation. |
+| P1-T3 | Merged | task/P1-T3-roles-permissions | Codex | PR #7 merged | [Company and DAFTech roles](../README.md#roles-and-permissions), permission catalog, endpoint checks and session revocation. |
+| P1-T4 | Ready for review | task/P1-T4-platform-services | Antigravity, Codex | Local review complete, PR pending | [Platform services in Swagger](../README.md#platform-services-in-swagger), organization and user management, settings, audit, numbering, outbox and host middleware. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -24,6 +25,10 @@
 | 2026-12-30 | Require the first DAFTech administrator to verify a code and replace the temporary password. | Development writes codes outside Git in the Windows user profile. Real delivery is disabled. This account has no company membership. |
 | 2026-12-30 | Allow multiple roles per company membership. Combine permissions only within the active organization. | One account may have different responsibilities across companies. |
 | 2026-12-30 | Separate DAFTech roles from company roles. Keep support access disabled. | Only authorized platform staff can manage staff roles. Company support requires a separate approved and audited workflow. |
+| 2027-01-01 | Create `src/Modules/Platform.Contracts` for `IAuditWriter`, `INumberingService` and `IOutboxWriter`. | Upcoming modules can write audit logs, generate organization-scoped numbers and enqueue outbox messages without referencing Platform internals. |
+| 2027-01-01 | Require a unique TIN when creating or updating an organization. | Approved by project owner for P1-T4 organization management. |
+| 2027-01-01 | Provisioned users start with a temporary password, forced password change and email verification. | Matches the bootstrap administrator flow without inventing a separate invite token flow. |
+| 2027-01-01 | Add `/ready` guarded by `platform.health.read` checking SQL Server connectivity. | Requested alongside P1-T4 platform hardening; returns 200 `{"status":"ready"}` or 503 ProblemDetails (`service_unavailable`). |
 
 ## P0-T1 verification
 
@@ -58,6 +63,21 @@
 - Applied `StaffRoles` then `CompanyRoles` to `localhost/dafpms`. Both EF models matched the migrations. The first migration requires a fresh sign-in for an existing bootstrap administrator. The second enforces organization and membership references with composite foreign keys.
 - SQL Server integration tests covered multiple roles, company boundaries, equivalent missing and foreign responses, staff-only access, prohibited self-edits and delegation, stale versions, duplicate names, idempotent writes and session revocation. Temporary schemas remaining after the tests were 0.
 - Tests enumerated the API routes against registered permission policies and the six reviewed anonymous sign-in operations. Swagger documented all 12 role operations with bearer authorization. Hosted CI is pending. Account provisioning and first company administrator approval remain P1-T4 and P1-T7 respectively.
+
+## P1-T4 verification
+
+- On 2027-01-01 the initial implementation passed 102 .NET tests. After review, locked restore passed across all 8 projects. The build had 0 warnings and 0 errors. All 114 .NET tests passed with 0 skipped, including architecture, unit and real SQL Server integration tests. NuGet reported no vulnerable packages across all 8 projects.
+- Angular lint passed with 0 warnings, 1 test passed, production build succeeded, and `npm audit` reported 0 vulnerabilities.
+- Verified the existing `PlatformServices` and `CompanyPlatformServices` migrations on `localhost/dafpms`. Added and applied `MembershipIntegrity` after confirming zero orphaned memberships. SQL Server confirmed a trusted organization foreign key and a membership row version. EF reported no pending model changes for either context.
+- SQL Server integration tests covered organization lifecycle (required unique TIN, optimistic concurrency, session revocation on deactivate, reactivation), company and staff user provisioning (forced password change, email verification, disable/reactivate, self-disable/foreign-member denial), per-organization settings isolation and concurrency, sanitized audit logs, atomic SQL Server numbering, outbox enqueue/dispatch, `/ready` (200 and 503), security headers, strict CORS, and route permission enumeration. Hosted CI is pending.
+
+### P1-T4 review fixes
+
+- Bound audit and outbox writes to the active organization. Audit writes check the actor and reject tracked edits and deletes. Removed email addresses and TINs from provisioning and organization audit details. Local checks counted zero prior rows containing those fields. Repeated identical role and user operations no longer create misleading audit entries.
+- Required an existing active organization for scoped sign-in, refresh, access and membership selection. Tested staff provisioning through role assignment and verified that disabling one membership leaves the other company accessible. Support access remains disabled.
+- Locked each pending outbox message before invoking its handler. Retried failures with a stable error code. Validated formatting before allocating numbers. Six independent SQL connections allocated six distinct numbers and delivered one queued event once. No temporary tables or test schemas remained. Delivery after a crash is still at least once.
+- Fixed readiness tests to use the same SQL instance selector as CI. Tested SQL unavailability during authentication. Verified 41 operations and 35 protected operations in local Swagger using Chrome. Anonymous readiness returned 401 with a trace ID matching the structured request log. The log omitted the query string.
+- Hosted CI, external message delivery and the future Angular management screens were not run. Company self-registration and initial administrator assignment remain P1-T7. See the [manual test guide](../README.md#platform-services-in-swagger).
 
 ## Open questions
 
