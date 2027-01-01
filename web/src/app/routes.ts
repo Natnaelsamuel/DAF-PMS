@@ -8,7 +8,7 @@ export const routes: Routes = [
   { path: 'sign-in', component: Auth, canActivate: [() => {
     const session = inject(Session);
     if (session.forced()) return inject(Router).parseUrl('/change-password');
-    return !session.profile() || inject(Router).parseUrl('/overview');
+    return !session.profile() || session.choosing() || inject(Router).parseUrl('/overview');
   }] },
   { path: 'change-password', component: Auth, canActivate: [() => {
     const session = inject(Session);
@@ -19,6 +19,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/workspace/workspace').then(m => m.Workspace),
     canActivate: [() => {
       const session = inject(Session);
+      if (session.choosing()) return inject(Router).parseUrl('/sign-in');
       if (session.allowed(page.permission)) return true;
       const router = inject(Router);
       if (session.forced()) return router.parseUrl('/change-password');

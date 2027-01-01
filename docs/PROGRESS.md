@@ -32,6 +32,7 @@
 | 2027-01-01 | Add `/ready` guarded by `platform.health.read` checking SQL Server connectivity. | Requested alongside P1-T4 platform hardening; returns 200 `{"status":"ready"}` or 503 ProblemDetails (`service_unavailable`). |
 | 2027-01-01 | Let users choose Gregorian or Ethiopian dates independently of English or Amharic. | The project owner will review Amharic in the running app. Display uses Addis Ababa time. Fiscal-year rules are separate. |
 | 2027-01-01 | Pin Angular Forms and Router, Manrope and Noto Sans Ethiopic. Add a protected current-session query. | Approved for P1-T5. The API supplies authorized membership names and effective permissions. No migration or shared contract changes. |
+| 2027-01-01 | Restore the web session before routing. Keep the access token in memory and the rotating refresh token in a secure HttpOnly cookie. | The owner approved session restoration before merging P1-T5. Preserve the original API token flow for Swagger. |
 
 ## P0-T1 verification
 
@@ -90,7 +91,14 @@
 - SQL Server tests cover anonymous and temporary account denial, page validation, staff separation, active membership choice, foreign membership exclusion and the selected company's permissions. The profile endpoint returns only the current account's information and disables caching.
 - Angular lint passed, all 13 tests passed, the production build completed and npm audit reported 0 vulnerabilities. Tests cover forms, verification, reset, forced replacement, sign-in, company selection, permission checks, concurrent refresh, logout, translated activity and independent calendar choice.
 - Checked Chrome at desktop and phone widths down to 320 px, including the language switch, calendar, reduced motion, day and night artwork, mobile menu and sign-out dialog. The local proxy returned 401 ProblemDetails for anonymous profile and readiness requests. Browser workspace checks used simulated account responses. A real-account browser session, hosted CI and final Amharic review remain unverified.
-- The overview and lists are read-only. P1-T7 covers company registration and approval. Tokens stay in memory and a browser reload requires signing in again.
+- The overview and lists are read-only. P1-T7 covers company registration and approval.
+
+### P1-T5 browser session follow-up
+
+- Browser mode requires a custom header, matching Origin and same-origin fetch metadata. The host-only refresh cookie is Secure, HttpOnly and SameSite Strict. The server rotates it without extending its original expiry. Web Locks serialize refresh requests across supported tabs. An in-flight request cannot retry under a different session ID.
+- The initial Chrome run exposed a host rewrite in the Angular proxy. Preserving the original host fixed the origin mismatch. A temporary Chrome runner then used a synthetic account in an isolated, rolled-back SQL Server fixture. Verified company selection, password re-entry on an unfinished selection after reload, restoration of the selected company, protected navigation after logout and loss of access after a password change.
+- Locked restore and .NET build passed with 0 warnings and errors. All 118 .NET tests passed with 0 skipped. Both TypeScript configurations compiled, Angular lint and production build passed, and 18 Angular tests passed. NuGet and npm reported no vulnerable packages.
+- Hosted CI, production HTTPS configuration, simultaneous real browser tabs and other browser engines remain unverified. See [manual checks](../README.md#web-shell).
 
 ## Open questions
 

@@ -19,6 +19,7 @@
         <a routerLink="/change-password"><app-icon name="key" />{{ text.change }}</a>
       }
       <button (click)="confirm.open()"><app-icon name="logout" />{{ text.logout }}</button>
+      @if (logoutError()) { <p role="alert">{{ text.logoutFailed }}</p> }
     </div>
   </aside>
   <main>

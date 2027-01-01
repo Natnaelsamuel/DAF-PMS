@@ -32,14 +32,15 @@ export class Auth {
   protected readonly steps = steps;
   protected readonly year = new Date().getFullYear();
   protected readonly step = signal<Step>(inject(ActivatedRoute).snapshot.routeConfig?.path === 'change-password'
-    ? 'change' : 'login');
+    ? 'change' : this.session.choosing() ? 'choose' : 'login');
+  protected readonly restoredChoice = signal(this.step() === 'choose');
   protected readonly email = field(Validators.email, Validators.maxLength(256));
   protected readonly password = field();
   protected readonly code = field(Validators.maxLength(128));
   protected readonly replacement = field(Validators.minLength(12), Validators.maxLength(256),
     Validators.pattern(/^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/));
   protected readonly busy = signal(false);
-  protected readonly error = signal<Key | null>(null);
+  protected readonly error = signal<Key | null>(this.session.startupError());
   protected readonly notice = signal<Key | null>(this.session.expired() ? 'expired' :
     this.router.currentNavigation()?.extras.state?.['changed'] ? 'changed' : null);
   protected readonly page = signal(1);
@@ -50,7 +51,10 @@ export class Auth {
     this.notice.set(notice);
     this.code.reset();
     this.replacement.reset();
-    if (step !== 'choose') this.password.reset();
+    if (step !== 'choose') {
+      this.password.reset();
+      this.restoredChoice.set(false);
+    }
     this.email.markAsUntouched();
   }
 
@@ -82,11 +86,9 @@ export class Auth {
       return;
     }
     void this.run(async () => {
-      try { await this.session.logout(); }
-      finally {
-        this.go('login');
-        await this.router.navigateByUrl('/sign-in');
-      }
+      await this.session.logout();
+      this.go('login');
+      await this.router.navigateByUrl('/sign-in');
     });
   }
 
@@ -94,7 +96,7 @@ export class Auth {
     event?.preventDefault();
     void this.run(async () => {
       const step = this.step();
-      const email = this.email.value.trim();
+      const email = step === 'choose' ? this.session.profile()?.email ?? '' : this.email.value.trim();
       this.email.setValue(email);
       const code = this.code.value.trim();
       const password = this.password.value;
@@ -111,7 +113,7 @@ export class Auth {
         this.code.markAsTouched();
         return this.error.set('required');
       }
-      if ((step === 'change' || step === 'login') && !password) {
+      if ((step === 'change' || step === 'login' || step === 'choose') && !password) {
         this.password.markAsTouched();
         return this.error.set('required');
       }
@@ -122,6 +124,7 @@ export class Auth {
       switch (step) {
         case 'login':
         case 'choose': {
+          if (step === 'choose' && !membershipId) return;
           const profile = await this.session.login(email, password, membershipId);
           if (profile && !profile.activeCompany && profile.companies.length) {
             this.page.set(1);

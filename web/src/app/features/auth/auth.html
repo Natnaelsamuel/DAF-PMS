@@ -11,6 +11,10 @@
       @if (error(); as key) { <p role="alert">{{ text[key] }}</p> }
       <fieldset [disabled]="busy()">
         @if (mode === 'choose') {
+          @if (restoredChoice()) {
+            <app-field label="password" [control]="password" type="password"
+              placeholder="passwordHint" autocomplete="current-password" />
+          }
           @for (company of session.profile()?.companies; track company.membershipId) {
             <button type="button" class="choice" (click)="submit(undefined, company.membershipId)">
               <app-icon name="building" />{{ company.name }}<app-icon name="arrow" />

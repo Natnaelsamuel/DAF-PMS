@@ -34,6 +34,7 @@ export class Workspace {
     return table && this.overview ? { ...table, rows: table.rows.slice(0, 5) } : table;
   });
   protected readonly error = signal<Key | null>(null);
+  protected readonly logoutError = signal(false);
 
   constructor() { void this.load(1); }
 
@@ -53,7 +54,8 @@ export class Workspace {
     try {
       await this.session.logout();
     } catch {
-      this.session.expired.set(true);
+      this.logoutError.set(true);
+      return;
     }
     await this.router.navigateByUrl('/sign-in');
   }

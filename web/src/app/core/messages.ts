@@ -102,6 +102,7 @@ const translations = {
   retry: ['Try again', 'እንደገና ይሞክሩ'],
   loading: ['Loading…', 'በመጫን ላይ…'],
   logout: ['Sign out', 'ውጣ'],
+  logoutFailed: ['Sign-out failed. Please try again.', 'መውጣት አልተቻለም። እንደገና ይሞክሩ።'],
   confirm: ['Sign out of this workspace?', 'ከዚህ የሥራ ቦታ መውጣት ይፈልጋሉ?'],
   cancel: ['Cancel', 'ሰርዝ'],
   close: ['Close', 'ዝጋ'],

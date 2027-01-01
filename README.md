@@ -67,7 +67,13 @@ Open [localhost:4200](http://localhost:4200). The Angular development server for
 4. Check **Overview** and the permitted read-only lists. The overview shows up to five recent events when authorized. Use [Swagger](#platform-services-in-swagger) for management changes. On phones the menu holds account actions. Choose **Sign out** and confirm.
 5. Use **Forgot password?** to request a reset code. Development writes it to the newest `reset-*.txt` in the same private pickup folder. A successful password change or reset ends all sessions.
 
-The browser stores only language and calendar preferences. Tokens stay in memory and rotate on demand. Reloading the tab requires a new sign-in. API permissions remain authoritative. The routing and menu rules are in `web/src/app/core/pages.ts`.
+Reload an authorized page after signing in. The app restores your account, active company and permissions before opening the page. If you reload while choosing a company, enter the password again to finish selecting it. A temporary password still requires replacement. After signing out, reload a protected URL and confirm that sign-in opens.
+
+Access tokens stay in memory. A host-only `Secure`, `HttpOnly`, `SameSite=Strict` cookie holds the rotating refresh token until the session's absolute expiry (seven days by default). Only language and calendar preferences go into local storage. Signing out revokes the server session and clears the cookie. If sign-out fails, retry before leaving a shared device.
+
+Angular sends `X-DAF-Browser: 1` on login, refresh, sign-out and password change. The API requires a matching Origin and same-origin fetch metadata for cookie mode. Keep the SPA and API on one HTTPS origin and preserve the original scheme and host at the API. For local development use `http://localhost:4200` with the supplied proxy and a browser supporting secure cookies on localhost. Cross-origin CORS settings do not enable cookie mode.
+
+Browser login and refresh return only the access token, access expiry, session ID and password-change flag. Browser refresh sends `{}` and returns 204 if the cookie is absent. The Swagger instructions below use the separate body-token format. API permissions remain authoritative. The routing and menu rules are in `web/src/app/core/pages.ts`.
 
 ## Environment configuration
 

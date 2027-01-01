@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -6,9 +6,8 @@ import { Key } from './messages';
 
 interface Tokens {
   accessToken: string;
-  refreshToken: string;
+  sessionId: string;
   accessUntil: string;
-  refreshUntil: string;
   mustChangePassword: boolean;
 }
 
@@ -23,6 +22,7 @@ export interface Profile {
 }
 
 const auth = '/api/v1/auth/';
+const browser = { 'X-DAF-Browser': '1' };
 
 export function errorKey(error: unknown, changing = false): Key {
   if (error instanceof HttpErrorResponse) {
@@ -44,6 +44,39 @@ export class Session {
   readonly profile = signal<Profile | null>(null);
   readonly forced = signal(false);
   readonly expired = signal(false);
+  readonly startupError = signal<Key | null>(null);
+  readonly choosing = computed(() => {
+    const profile = this.profile();
+    return !!profile && !profile.activeCompany && profile.companies.length > 0;
+  });
+
+  // Finish before the router decides whether a bookmarked page is permitted.
+  async restore() {
+    try {
+      const tokens = await this.rotateCookie();
+      if (!tokens) return;
+      this.tokens = tokens;
+      this.forced.set(tokens.mustChangePassword);
+      if (!tokens.mustChangePassword) {
+        this.profile.set(await this.get<Profile>(auth + 'me'));
+      }
+    } catch (error) {
+      this.clear();
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.expired.set(true);
+      } else {
+        this.startupError.set(errorKey(error));
+      }
+    }
+  }
+
+  private rotateCookie() {
+    const rotate = () => firstValueFrom(this.http.post<Tokens | null>(auth + 'refresh', {}, {
+      headers: browser, timeout: 10000,
+    }));
+    // Other tabs share the same single-use cookie. Wait for Set-Cookie before the next rotation.
+    return navigator.locks ? navigator.locks.request('dafpms-refresh', rotate) : rotate();
+  }
 
   allowed(permission: string) {
     return this.profile()?.permissions.includes(permission) ?? false;
@@ -57,7 +90,9 @@ export class Session {
     if (this.tokens) await this.logout();
     this.expired.set(false);
     const attempt = ++this.generation;
-    const tokens = await firstValueFrom(this.http.post<Tokens>(auth + 'login', { email, password, membershipId }));
+    this.startupError.set(null);
+    const tokens = await firstValueFrom(this.http.post<Tokens>(auth + 'login', { email, password, membershipId },
+      { headers: browser }));
     if (attempt !== this.generation) throw new Error('cancelled');
     this.tokens = tokens;
     this.forced.set(tokens.mustChangePassword);
@@ -83,11 +118,8 @@ export class Session {
   }
 
   async logout() {
-    try {
-      if (this.tokens) await this.request(auth + 'logout', {});
-    } finally {
-      this.clear();
-    }
+    if (this.tokens) await this.request(auth + 'logout', {});
+    this.clear();
   }
 
   private clear() {
@@ -106,7 +138,8 @@ export class Session {
     if (!this.tokens || !(url.startsWith('/api/v1/') || url === '/ready')) throw new Error('invalid_request');
     const generation = this.generation;
     const send = (tokens: Tokens) => firstValueFrom(this.http.request<T>(body ? 'POST' : 'GET', url, {
-      body, headers: { Authorization: 'Bearer ' + tokens.accessToken },
+      body, headers: { ...(body ? browser : {}), Authorization: 'Bearer ' + tokens.accessToken },
+      timeout: 15000,
     }));
     let token = this.tokens;
     const needsRefresh = Date.parse(token.accessUntil) <= Date.now() + 15000 || !!this.rotation;
@@ -137,13 +170,15 @@ export class Session {
   private refresh(tokens: Tokens) {
     if (this.rotation) return this.rotation;
     // A refresh token is single-use. Concurrent requests must await the same rotation.
-    this.rotation = firstValueFrom(this.http.post<Tokens>(auth + 'refresh', { refreshToken: tokens.refreshToken }))
+    this.rotation = this.rotateCookie()
       .then(next => {
         if (this.tokens !== tokens) throw new Error('cancelled');
+        // Another tab may have opened a different company or account. Never retry under that identity.
+        if (!next || next.sessionId !== tokens.sessionId) throw new Error('session_changed');
         this.tokens = next;
         return next;
       }).catch(error => {
-        if (this.tokens === tokens) this.expire();
+        if (this.tokens === tokens && (!(error instanceof HttpErrorResponse) || error.status === 401)) this.expire();
         throw error;
       }).finally(() => {
         if (this.rotation === rotation) this.rotation = undefined;
