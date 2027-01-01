@@ -1,0 +1,23 @@
+:host {
+  position:relative; display:block; isolation:isolate; overflow:hidden; background:#f8dbb8;
+  --sky:#73baba; --haze:#ffdfa9; --orb:#fff6ce; --glass:#75a4a0; --glow:#ffcf88;
+}
+:host(.night){--sky:#102c52;--haze:#b68c9e;--orb:#f1faff;--glass:#294756;--glow:#ffcc70}
+svg {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+stop,.lit,.orb,.buildings,.stars {transition:all .9s ease}
+.stars {opacity:0}
+:host(.night) .stars {opacity:1}
+:host(.night) .buildings {filter:brightness(.62) hue-rotate(25deg)}
+:host(.night) .orb {transform:translateY(-42px) scale(.63);transform-origin:270px 285px}
+:host(.night) .lit {fill:#ffce78}
+:host:after {content:'';position:absolute;inset:0;background:linear-gradient(0deg,#031f24d9,transparent max(22%,95px));z-index:-1}
+.cloud {animation:drift 32s ease-in-out infinite alternate}
+.birds {animation:soar 9s ease-in-out infinite alternate}
+.row {position:absolute;bottom:30px;left:34px;right:34px;color:white;font-size:14px;font-weight:650}
+span {display:flex;gap:8px;align-items:center;text-shadow:0 1px 5px #142d2d}
+button {height:44px;width:44px;border-radius:50%;border:1px solid #ffffff75;background:#ffffff24;
+  backdrop-filter:blur(12px);color:white;font-size:17px}
+button:hover {background:#ffffff50;transform:rotate(20deg)}
+@keyframes drift {to{transform:translateX(43px)}}
+@keyframes soar {to{transform:translate(18px,-12px)}}
+@media(max-width:850px){.row{bottom:12px;left:16px;right:14px;font-size:12px}button{width:36px;height:36px}}
