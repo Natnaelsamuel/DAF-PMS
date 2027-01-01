@@ -49,6 +49,17 @@ public class SwaggerTests : IClassFixture<WebApplicationFactory<Program>>
                 Assert.True(operation.Value.GetProperty("security")[0].TryGetProperty("Bearer", out _)));
         }
 
+        foreach (var (prefix, count) in new[] { ("/ready", 1), ("/api/v1/organizations", 6),
+                     ("/api/v1/users", 4), ("/api/v1/staff-users", 4), ("/api/v1/organization/settings", 2),
+                     ("/api/v1/audit-logs", 1), ("/api/v1/staff-audit-logs", 1) })
+        {
+            var operations = paths.EnumerateObject().Where(path => path.Name.StartsWith(prefix, StringComparison.Ordinal))
+                .SelectMany(path => path.Value.EnumerateObject()).ToArray();
+            Assert.Equal(count, operations.Length);
+            Assert.All(operations, operation =>
+                Assert.True(operation.Value.GetProperty("security")[0].TryGetProperty("Bearer", out _)));
+        }
+
         var login = paths.GetProperty(auth + "login").GetProperty("post");
         var example = login.GetProperty("requestBody").GetProperty("content").GetProperty("application/json")
             .GetProperty("example");
