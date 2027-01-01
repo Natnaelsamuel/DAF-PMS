@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Feedback, Screen } from './common';
 
 interface Settings {
-  displayName: string; timeZone: string; defaultCurrency: string; defaultLanguage: string; version: string;
+  displayName: string; legalName: string; organizationVersion: string; timeZone: string; defaultCurrency: string; defaultLanguage: string; version: string;
 }
 
 @Component({
@@ -16,7 +16,7 @@ interface Settings {
       @if (settings()) {
         @if (model(); as data) {
           <div class="fields">
-            <label>{{ t().name }}<input [(ngModel)]="data.displayName" maxlength="200" required /></label>
+            <label>{{ t().legalName }}<input [(ngModel)]="data.displayName" maxlength="200" required /></label>
             <label>{{ t().defaultLanguage }}
               <select [(ngModel)]="data.defaultLanguage"><option value="en">{{ t().english }}</option>
                 <option value="am">{{ t().amharic }}</option></select>
@@ -24,7 +24,10 @@ interface Settings {
             <label>{{ t().timezone }}<input [(ngModel)]="data.timeZone" maxlength="64" required /></label>
             <label>{{ t().currency }}<input [(ngModel)]="data.defaultCurrency" maxlength="3" required /></label>
           </div>
-          <button class="primary" (click)="save(data)">{{ t().save }}</button>
+          @if (previous() && previous() !== data.displayName) {
+            <p><button class="link" (click)="data.displayName = previous()">{{ t().usePrevious }} · {{ previous() }}</button></p>
+          }
+          <div class="actions"><button class="primary" [disabled]="!data.displayName.trim()" (click)="save(data)">{{ t().save }}</button></div>
         }
       } @else {
         <h2>{{ t().invite }}</h2><p class="muted">{{ t().inviteHint }}</p>
@@ -41,6 +44,7 @@ export class CompanySetup extends Screen {
   readonly settings = input.required<boolean>();
   readonly saved = output<void>();
   protected model = signal<Settings | null>(null);
+  protected previous = signal('');
   protected email = '';
   protected password = '';
 
@@ -49,11 +53,17 @@ export class CompanySetup extends Screen {
     if (this.page.title === 'settings') void this.run(() => this.load());
   }
 
-  private async load() { this.model.set(await this.read<Settings>(this.path)); }
+  private async load() {
+    const data = await this.read<Settings>(this.path);
+    this.previous.set(data.displayName !== data.legalName ? data.displayName : '');
+    this.model.set({ ...data, displayName: data.legalName });
+  }
 
   protected save(data: Settings) {
     void this.run(async () => {
-      await this.session.save(this.path, data, 'PUT');
+      const { displayName, defaultLanguage, defaultCurrency, timeZone, version, organizationVersion } = data;
+      await this.session.save(this.path, { displayName, defaultLanguage, defaultCurrency, timeZone, version, organizationVersion }, 'PUT');
+      await this.session.companies(1);
       await this.load();
     }, 'saved');
   }

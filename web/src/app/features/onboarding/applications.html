@@ -5,32 +5,8 @@
   @if (!editing()) {
     <button class="primary" (click)="editing.set(true)"><app-icon name="building" />{{ text.signup }}</button>
   } @else {
-    <form class="panel" #registration="ngForm" (ngSubmit)="apply()">
-      <fieldset [disabled]="busy()">
-        <div class="row"><h2>{{ text.signup }}</h2><span class="badge">{{ session.profile()?.email }}</span></div>
-        <div class="fields">
-          <label>{{ text.legalName }} *<input name="name" [(ngModel)]="details.name" required maxlength="200" /></label>
-          <label>{{ text.tin }} *<input name="tin" [(ngModel)]="details.tin" required maxlength="64" /></label>
-          @for (key of fields; track key) {
-            @if (config[key] !== 'hidden') {
-              <label [class.full]="key === 'address'">{{ text[key] }} {{ config[key] === 'required' ? '*' : '' }}
-                <input [name]="key" [attr.name]="key" [required]="config[key] === 'required'" [(ngModel)]="details[key]"
-                  #field="ngModel" [pattern]="key === 'phone' ? phonePattern : '.*'"
-                  [maxlength]="limits[key]" [type]="key === 'phone' ? 'tel' : key === 'website' ? 'url' : 'text'" />
-                @if (field.hasError('pattern')) { <small>{{ text.phoneHint }}</small> }
-              </label>
-            }
-          }
-        </div>
-        <small>* {{ text.fieldRequired }}</small>
-        <div class="actions">
-          <button class="primary" type="submit" [disabled]="registration.invalid">{{ text.submit }}<app-icon name="arrow" /></button>
-          @if (entries().length) {
-            <button class="quiet" type="button" (click)="editing.set(false)">{{ text.cancel }}</button>
-          }
-        </div>
-      </fieldset>
-    </form>
+    <app-registration-form [rules]="config" [email]="session.profile()?.email" [busy]="busy()"
+      [cancelable]="!!entries().length" (cancelled)="editing.set(false)" (submitted)="apply($event)" />
   }
 }
 @for (item of entries(); track item.id) {
@@ -47,6 +23,9 @@
         <div><dt>{{ text.submitted }}</dt><dd>{{ p.date(item.verifiedAtSubmission,true) }}</dd></div>
         @for (key of fields; track key) {
           @if (item[key]) { <div><dt>{{ text[key] }}</dt><dd>{{ item[key] }}</dd></div> }
+        }
+        @for (answer of item.answers; track answer.id) {
+          <div><dt>{{ answer.label[p.language()] }}</dt><dd>{{ answer.choice?.[p.language()] ?? answer.value }}</dd></div>
         }
         @if (item.decidedAt) { <div><dt>{{ text.decided }}</dt><dd>{{ p.date(item.decidedAt,true) }}</dd></div> }
         @if (item.reason) { <div><dt>{{ text.rejection }}</dt><dd>{{ item.reason }}</dd></div> }

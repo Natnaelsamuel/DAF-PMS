@@ -15,7 +15,8 @@ header {height:76px;padding:0 5%;border-bottom:1px solid var(--line);background:
 header button {display:none}
 section {max-width:1260px;margin:auto;padding:36px 5%;animation:enter .4s ease-out}
 p {margin:0 0 6px;color:var(--muted);overflow-wrap:anywhere}
-app-skyline {height:clamp(180px,24vh,270px);margin:26px 0;border-radius:22px}
+app-skyline,app-courtyard {height:clamp(180px,24vh,270px);margin:26px 0;border-radius:22px}
+app-courtyard {height:auto;aspect-ratio:3.75;min-height:190px}
 .tiles {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
 .tiles a,article {background:white;border:1px solid var(--line);border-radius:16px}
 .tiles a {display:grid;grid-template-columns:1fr auto;font-size:14px;padding:18px;gap:16px}

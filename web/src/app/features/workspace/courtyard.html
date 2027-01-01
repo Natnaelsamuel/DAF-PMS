@@ -1,0 +1,130 @@
+<svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="courtSky" x2="0" y2="1">
+      <stop style="stop-color:var(--sky)"/><stop offset=".62" style="stop-color:var(--mist)"/>
+    </linearGradient>
+    <linearGradient id="courtWall" x2=".15" y2="1">
+      <stop stop-color="#fff7d5"/><stop offset="1" stop-color="#dea174"/>
+    </linearGradient>
+    <linearGradient id="courtGlass" x2="1" y2="1">
+      <stop stop-color="#184e55"/><stop offset="1" stop-color="#72ada6"/>
+    </linearGradient>
+    <radialGradient id="courtLight">
+      <stop stop-color="#fff7bf" stop-opacity=".8"/><stop offset="1" stop-color="#ffcc75" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="courtStars" width="178" height="93" patternUnits="userSpaceOnUse">
+      <path d="M12 16h2m98 49h2m-43-49h1m30 10h1m-66 18h2m99 9h1" stroke="white" stroke-width="2"/>
+    </pattern>
+    <pattern id="courtSlats" width="6" height="40" patternUnits="userSpaceOnUse">
+      <rect width="3" height="40" fill="#723c30"/>
+    </pattern>
+    <pattern id="courtRain" width="96" height="74" patternUnits="userSpaceOnUse">
+      <path d="M12 4l-4 11m28 31-5 14m39-40-4 11m20 24-3 8M49 21l-2 7" stroke="#d1ecff" stroke-width="1.4"/>
+    </pattern>
+    <g id="courtTree">
+      <path fill="#173f3d" d="M-5 3l4-66-29-30 30 20 4-37 3 53 21-26L8-45 5 3z"/>
+      <path fill="currentColor" d="M-47-65q-22-16-1-31-4-22 19-21 2-18 21-14 18-15 36 3 26-4 23 23 26 4 13 26 4 16-25 14-10 13-32 4-14 10-28 0z"/>
+      <path fill="#ffffb5" opacity=".34" d="M-51-81q-6-13 5-15-4-22 18-21 2-18 21-14 16-13 31 2-24-2-28 17-19-2-22 15-17-7-25 16"/>
+      <path d="M-3-54l-15-32L0-63l16-26L4-57z" fill="#173f3d"/>
+    </g>
+    <g id="courtBush">
+      <path d="M0 0q-11-21 11-21 5-22 25-19 8-24 31-5 26-4 25 19 23-3 28 26" fill="#235b49"/>
+      <path d="M7-19q11-25 29-16 9-22 32-8-22-3-27 19-18-7-34 5" fill="#a9bf67"/>
+    </g>
+    <g id="courtHouse">
+      <path d="M0 0h247v223H0z" fill="url(#courtWall)"/>
+      <path d="M247 0l83 26v197h-83z" fill="#ad5d41"/>
+      <path d="M255 6l21 6v211h-21z" fill="url(#courtSlats)"/>
+      <path d="M173 0v-17h50l24 8v10" fill="#b46647"/><path d="M174-17h49v17h-49z" fill="#ffdfb3"/>
+      <path d="M0-6h247v8H0zm15-5v-9h117v9" fill="#ffedc4"/>
+      <path d="M22-8v-14m26 14v-14m26 14v-14m26 14v-14m26 14v-14M18-22h114" fill="none" stroke="#405051" stroke-width="2"/>
+      @for (y of floors; track y) {
+        <g [attr.transform]="'translate(0 '+y+')'">
+          @for (x of bays; track x) {
+            <g [attr.transform]="'translate('+x+' 0)'">
+              <path d="M9 5h70v33H9z" fill="#164650"/>
+              <path d="M15 9h58v27H15Z" fill="url(#courtGlass)"/>
+              <path [class.warm]="(x+y)%3 !== 0" d="M17 10h21v22H17zm35 0h17v22H52z" fill="#30656a"/>
+              <path d="M40 7v29m9-29v29M9 25h70M9 29h70" fill="none" stroke="#152f37" stroke-width="2"/>
+              <path d="M7 34h72v6H7Z" fill="#fff1c8"/>
+              <path d="M7 40h72v3H7Z" fill="#b67956"/>
+              @if ((x+y)%2) {
+                <path d="M12 31q-5-9 5-7 1-10 10-4 5-5 8 3 11-2 8 8" fill="#518452"/>
+                <path d="M12 30h31v5H12Z" fill="#cc724c"/>
+              }
+            </g>
+          }
+          <path d="M283 21l34 9v24l-34-9z" fill="#213c47"/>
+          <path d="M283 21l9 2v23l-9-2z" fill="#547277"/>
+        </g>
+      }
+      <path d="M73 0h12v222H73zM162 0h9v222h-9z" fill="#d4774a"/>
+      <path d="M73 0h12v222H73z" fill="url(#courtSlats)"/>
+    </g>
+  </defs>
+  <rect width="1200" height="320" fill="url(#courtSky)"/>
+  <rect class="stars" width="1200" height="156" fill="url(#courtStars)"/>
+  <g class="sun">
+    <circle cx="480" cy="96" r="118" fill="url(#courtLight)"/>
+    <circle cx="480" cy="96" r="46" fill="#fff8d1"/>
+  </g>
+  <g class="clouds" fill="#fff7e3">
+    <path d="M246 52l70-7q20-22 45-13 19-25 55 7l49 13zm86 8h96l-26 3zM562 94l57-9q11-17 34-11 31-24 54 6l54 14z"/>
+    <path d="M795 36l57-11q19-15 35-6 29-18 62 8l104 9z"/>
+  </g>
+  <g class="birds" stroke="#244659" fill="none" stroke-width="2.4" stroke-linecap="round">
+    <path d="M540 60q8-1 12 6 3-9 11-10m13-13q5 0 8 5 2-7 8-7m9 28q9-3 12 5 4-9 11-10"/>
+  </g>
+  <g class="land">
+    <path d="M0 174L276 56l81 55 62-13 121 54 135-56 57 22 41-21 90 19 131-82 206 51v235H0Z" fill="#84a9a0"/>
+    <path d="M0 112l192-68 156 83 69 13 99 32 136-41 68 9 81-41 59 15 194-53 146 32v227H0Z" fill="#4b8682"/>
+    @for (block of blocks; track block.x) {
+      <rect [attr.x]="block.x" [attr.y]="block.y" [attr.width]="block.width" height="76" fill="#b2bb9e"/>
+      <rect [attr.x]="block.x" [attr.y]="block.y" width="8" height="76" fill="#f5cb99"/>
+    }
+    <path fill="#347264" d="M0 200q300-84 410-19 140-14 180 9 400-91 610-54v184H0Z"/>
+  </g>
+  <g class="facades">
+    <use href="#courtHouse" transform="translate(312 118) scale(-.65 .65)"/>
+    <use href="#courtHouse" transform="translate(565 153) scale(.48)"/>
+    <use href="#courtHouse" transform="translate(690 64) scale(.91)"/>
+    <use href="#courtHouse" transform="translate(1040 111) scale(.72)"/>
+    <use href="#courtHouse" transform="translate(-68 43)"/>
+    <path fill="#90ad6b" d="M0 255H1200V320H0Z"/>
+    <path fill="#e8bd88" d="M0 280h1200v40H0zM426 253h55l90 39H297z"/>
+    <path fill="#b7805d" d="M0 291h1200v29H0Z"/>
+    @for (x of trees; track x) {
+      <use href="#courtTree" [attr.transform]="'translate('+x+' 273) scale('+(x%5*.12+.46)+')'"
+        [attr.color]="$index%3 === 0 ? '#9869a0' : '#497b51'"/>
+    }
+    @for (x of [115,230,559,741,855,945,1086]; track x) {
+      <use href="#courtBush" [attr.x]="x" y="276"/>
+    }
+  </g>
+  @for (x of [379,526,673,1010]; track x) {
+    <path [attr.d]="'M'+x+' 280v-69'" stroke="#233b44" stroke-width="4"/>
+    <circle class="lamplight" [attr.cx]="x" cy="211" r="45" fill="url(#courtLight)"/>
+    <circle class="warm" [attr.cx]="x" cy="211" r="7" fill="#fff2d0"/>
+  }
+  <g class="drops">
+    <rect x="-100" y="-74" width="1450" height="475" fill="url(#courtRain)"/>
+  </g>
+  @for (x of ripples; track x) {
+    <ellipse class="ripple" [attr.cx]="x" [attr.cy]="288 + ($index*7)%29" rx="19" ry="3"
+      fill="none" stroke="#dbfcff" [style.animation-delay]="$index * -0.35 + 's'"/>
+  }
+  <g class="foreground">
+    <use href="#courtTree" transform="translate(32 322) scale(2.45)" color="#23604d"/>
+    <use href="#courtTree" transform="translate(1189 330) scale(2.8)" color="#155449"/>
+    <use href="#courtBush" transform="translate(33 323) scale(2)"/>
+    <use href="#courtBush" transform="translate(973 323) scale(2)"/>
+  </g>
+</svg>
+<div class="controls">
+  <button [attr.aria-label]="rain() ? t().clearSky : t().rain" [attr.aria-pressed]="rain()" (click)="rain.set(!rain())">
+    <app-icon name="rain" />
+  </button>
+  <button [attr.aria-label]="night() ? t().day : t().night" [attr.aria-pressed]="night()" (click)="night.set(!night())">
+    <app-icon [name]="night() ? 'sun' : 'moon'" />
+  </button>
+</div>

@@ -4,7 +4,7 @@ import { Feedback, Plan, Screen } from './common';
 import { Icon } from '../../shared/icon';
 import { Pager } from '../../shared/controls';
 
-interface Subscription {
+export interface Subscription {
   id: string; name: string; plan: string | null; planId: string | null;
   status: 'Suspended' | 'Grace' | 'Active' | 'Legacy' | 'Unassigned';
   renewalDate: string | null; activeUsers: number; maxUsers: number | null;

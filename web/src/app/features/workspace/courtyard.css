@@ -1,0 +1,29 @@
+:host {position:relative;display:block;isolation:isolate;overflow:hidden;background:#d7debf;
+  --sky:#62bfc8;--mist:#ffe5ad;--facade:brightness(1);--land:brightness(1)}
+:host(.night) {--sky:#132949;--mist:#997b9d;--facade:brightness(.56) hue-rotate(13deg);--land:brightness(.57)}
+:host(.rain) {--sky:#527695;--mist:#ccdfda;--facade:brightness(.81) saturate(.8);--land:brightness(.8)}
+:host(.night.rain) {--sky:#121f38;--mist:#617192;--facade:brightness(.45);--land:brightness(.5)}
+svg {position:absolute;inset:0;width:100%;height:100%}
+stop,.sun,.stars,.clouds,.warm,.land,.facades,.foreground,.lamplight,.birds,.drops {transition:all 1s ease}
+.facades,.foreground {filter:var(--facade)}
+.land {filter:var(--land)}
+.stars,.lamplight,.drops,.ripple {opacity:0}
+.sun {transform-origin:480px 96px}
+:host(.night) .sun {transform:translate(28px,-30px) scale(.58)}
+:host(.night) .warm {fill:#ffdc77}
+:host(.night) .stars,:host(.night) .lamplight {opacity:1}
+.clouds {opacity:.7;animation:drift 25s ease-in-out infinite alternate}
+.birds {animation:glide 11s ease-in-out infinite alternate}
+:host(.night) .clouds {opacity:.15}
+:host(.rain) .sun,:host(.rain) .stars,:host(.rain) .birds {opacity:0}
+:host(.rain) .drops {opacity:.58;animation:fall .54s linear infinite}
+:host(.rain) .ripple {transform-box:fill-box;transform-origin:center;animation:splash 1.45s ease-out infinite}
+.controls {position:absolute;bottom:16px;right:18px;display:flex;gap:10px}
+button {width:42px;height:42px;border:1px solid #fff8;border-radius:50%;color:white;background:#10383bc7;
+  box-shadow:0 2px 8px #0a293322;backdrop-filter:blur(10px)}
+button:hover,button[aria-pressed=true] {color:#163d3e;background:#fffbef}
+@keyframes drift {to{transform:translateX(80px)}}
+@keyframes glide {to{transform:translate(-45px,18px)}}
+@keyframes fall {to{transform:translateY(74px)}}
+@keyframes splash {from{transform:scale(.03);opacity:1}to{transform:scale(1.3);opacity:0}}
+@media(max-width:680px){.controls{bottom:10px;right:12px}button{width:36px;height:36px}}

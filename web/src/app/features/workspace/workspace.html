@@ -27,6 +27,8 @@
       <p>{{ user.platformStaff ? text.platform : user.activeCompany?.name || text.account }}</p>
       <h1>{{ text[page.title] }}</h1>
       @switch (page.title) {
+        @case ('organizations') { <app-directory /> }
+        @case ('audit') { <app-activity /> }
         @case ('registrations') { <app-applications /> }
         @case ('review') { <app-applications /> }
         @case ('registrationSettings') { <app-registration-settings /> }
@@ -44,7 +46,8 @@
         }
       }
       @if (overview) {
-        <app-skyline [panorama]="true" />
+        @if (user.activeCompany) { <app-courtyard /> }
+        @else { <app-skyline [panorama]="true" /> }
         @if (!user.platformStaff && !user.activeCompany) { <p role="status">{{ text.noCompany }}</p> }
         <div class="tiles">
           @for (item of menu().slice(1); track item.path) {

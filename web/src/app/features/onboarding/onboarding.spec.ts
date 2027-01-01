@@ -7,6 +7,9 @@ import { RegistrationSettings } from './registration-settings';
 import { Applications } from './applications';
 import { Subscriptions } from './subscriptions';
 import { CompanySetup } from './company-setup';
+import { ActivityLog } from './activity';
+import { Courtyard } from '../workspace/courtyard';
+import { Preferences } from '../../core/preferences';
 
 describe('Organization onboarding', () => {
   const plan = { id: 'plan', name: 'Fixture', currency: 'ETB', price: 10, termDays: 30, maxUsers: 3 };
@@ -19,12 +22,13 @@ describe('Organization onboarding', () => {
     const get = vi.fn(async (url: string) => url.includes('/plans?') ? [plan] : structuredClone(data));
     const save = vi.fn(async () => undefined);
     const page = pages.find(item => item.path === path);
+    const companies = vi.fn(async () => undefined);
     TestBed.configureTestingModule({ providers: [
-      { provide: Session, useValue: { get, save } },
+      { provide: Session, useValue: { get, save, companies } },
       { provide: ActivatedRoute, useValue: { snapshot: { data: { page } } } },
     ] });
     const fixture = TestBed.createComponent(component);
-    if (path === 'users') fixture.componentRef.setInput('settings', false);
+    if (component === CompanySetup) fixture.componentRef.setInput('settings', path === 'organization/settings');
     const root: HTMLElement = fixture.nativeElement;
     async function render() {
       await new Promise(resolve => setTimeout(resolve, 0));
@@ -41,16 +45,85 @@ describe('Organization onboarding', () => {
       fixture.detectChanges();
     }
     await render();
-    return { root, save, click, fill, render };
+    return { root, save, click, fill, render, companies };
   }
 
   it('previews hidden fields and saves the current configuration version', async () => {
     const { root, save, click, fill } = await screen(RegistrationSettings, 'registration-settings', rules);
-    expect(root.querySelectorAll('.paper div')).toHaveLength(7);
+    expect(root.querySelectorAll('app-registration-form input, app-registration-form .badge')).toHaveLength(7);
     fill('.setting select', 'hidden');
-    expect(root.querySelectorAll('.paper div')).toHaveLength(6);
+    expect(root.querySelectorAll('app-registration-form input, app-registration-form .badge')).toHaveLength(6);
     click('.primary');
     expect(save).toHaveBeenCalledWith('registration-settings', { ...rules, representative: 'hidden' }, 'PUT');
+  });
+
+  it('edits a required dropdown in both languages with a non-submitting full preview', async () => {
+    const { root, save, click, fill, render } = await screen(RegistrationSettings, 'registration-settings', rules);
+    click('.actions .quiet');
+    expect(root.querySelector('.actions .primary:disabled')).toBeTruthy();
+    fill('.custom .pair input', 'Region');
+    fill('.custom .pair label:nth-child(2) input', 'ክልል');
+    fill('.custom select', 'select');
+    await render();
+    expect(root.querySelectorAll('.custom .option')).toHaveLength(2);
+    for (const [i, element] of Array.from(root.querySelectorAll<HTMLInputElement>('.option input')).entries()) {
+      element.value = String(i);
+      element.dispatchEvent(new Event('input'));
+    }
+    click('.check input');
+    await render();
+    expect(root.querySelector('app-registration-form select[required]')).toBeTruthy();
+    expect(root.querySelectorAll('app-registration-form select option')).toHaveLength(3);
+    expect(root.querySelector('app-registration-form')?.textContent).toContain('Region');
+    click('.toolbar button');
+    TestBed.inject(Preferences).language.set('am');
+    await render();
+    expect(root.querySelector('.preview.wide')?.textContent).toContain('ክልል');
+    expect(root.querySelector('form button[type=submit]:disabled')).toBeTruthy();
+    expect(save).not.toHaveBeenCalled();
+    click('.toolbar button');
+    click('fieldset.panel .primary');
+    expect(save).toHaveBeenCalledWith('registration-settings', expect.objectContaining({
+      customFields: [expect.objectContaining({ required: true, kind: 'select', label: { en: 'Region', am: 'ክልል' } })],
+    }), 'PUT');
+  });
+
+  it('uses the legal name and refreshes the session after saving a previous display name', async () => {
+    const { root, save, click, companies, render } = await screen(CompanySetup, 'organization/settings', {
+      displayName: 'Alias', legalName: 'Original', version, organizationVersion: version,
+      defaultCurrency: 'ETB', defaultLanguage: 'en', timeZone: 'Africa/Addis_Ababa',
+    });
+    expect(root.querySelector<HTMLInputElement>('input')?.value).toBe('Original');
+    click('.link');
+    click('.primary');
+    await render();
+    expect(save).toHaveBeenCalledWith('organization/settings', expect.objectContaining({
+      displayName: 'Alias', version, organizationVersion: version,
+    }), 'PUT');
+    expect(companies).toHaveBeenCalledWith(1);
+  });
+
+  it('shows who changed a setting, when, and the before and after values', async () => {
+    const actor = crypto.randomUUID() + '@example.invalid';
+    const { root, click } = await screen(ActivityLog, 'audit-logs', [{
+      actor, target: 'Fixture', action: 'settings.updated', occurredAt: '2027-01-01T08:10:30Z',
+      changesJson: JSON.stringify({ legalName: { before: 'Original', after: 'New name' }, unknown: 'omit' }),
+    }]);
+    click('summary');
+    const event = root.querySelector('details[open]')?.textContent;
+    for (const value of [actor, 'Fixture', '08:10:30', 'Original', 'New name']) expect(event).toContain(value);
+    expect(event).not.toContain('omit');
+  });
+
+  it('controls rain and night independently in the company courtyard', async () => {
+    const { root, click } = await screen(Courtyard, 'overview', []);
+    click('button:first-child');
+    click('button:last-child');
+    expect(root.classList.contains('rain')).toBe(true);
+    expect(root.classList.contains('night')).toBe(true);
+    click('button:first-child');
+    expect(root.classList.contains('rain')).toBe(false);
+    expect(root.classList.contains('night')).toBe(true);
   });
 
   it('requires a plan and sends only the plan and reviewed version for approval', async () => {

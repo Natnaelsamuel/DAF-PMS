@@ -7,7 +7,13 @@ import { Page } from '../../core/pages';
 
 export const fields = ['representative', 'phone', 'address', 'license', 'website'] as const;
 export type FieldName = typeof fields[number];
-export type Rules = Record<FieldName, 'optional' | 'required' | 'hidden'> & { version: string };
+export interface Label { en: string; am: string }
+export const kinds = ['text', 'multiline', 'email', 'number', 'date', 'select'] as const;
+export interface CustomField {
+  id: string; label: Label; kind: 'text' | 'multiline' | 'email' | 'number' | 'date' | 'select'; required: boolean; options: Label[];
+}
+export interface Answer { id: string; label: Label; kind: CustomField['kind']; value: string; choice?: Label }
+export type Rules = Record<FieldName, 'optional' | 'required' | 'hidden'> & { version: string; customFields?: CustomField[] };
 export interface Plan {
   id: string; name: string; price: number; currency: string; maxUsers: number;
   termDays: number; available: boolean; version: string;
