@@ -22,6 +22,7 @@ internal sealed class Credentials(string accessToken, string refreshToken, DateT
     public DateTimeOffset AccessUntil => accessUntil;
     public DateTimeOffset RefreshUntil => refreshUntil;
     public bool MustChangePassword => mustChangePassword;
+    internal Guid SessionId { get; init; }
 }
 
 internal sealed record Principal(Guid AccountId, Guid SessionId, Guid? OrganizationId, Guid? GrantId,

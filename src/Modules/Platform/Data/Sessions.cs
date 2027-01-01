@@ -148,7 +148,10 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
         var access = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var refresh = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         session.Rotate(Hash(access), Hash(refresh), clock.GetUtcNow().AddMinutes(settings.AccessMinutes));
-        return new Credentials(access, refresh, session.AccessUntil, session.RefreshUntil, mustChange);
+        return new Credentials(access, refresh, session.AccessUntil, session.RefreshUntil, mustChange)
+        {
+            SessionId = session.Id
+        };
     }
 
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
