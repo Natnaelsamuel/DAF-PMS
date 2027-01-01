@@ -84,6 +84,8 @@
 
 ## P1-T5 verification
 
+- Reproduced TypeScript 6.0.3 error TS5011 when emitting both application and test files. After setting the shared `rootDir` to `./src`, both `tsc -p tsconfig.app.json --noEmitOnError` and `tsc -p tsconfig.spec.json --noEmitOnError` passed from `web`. Lint, 13 tests, the production build and npm audit passed again.
+
 - Locked restore passed. The .NET build reported 0 warnings and 0 errors. The first test run had 114 passes and one SQL deadlock in P1-T4 numbering. The unchanged full suite passed on rerun with 115 succeeded, 0 failed and 0 skipped. NuGet reported no vulnerable packages in all eight projects.
 - SQL Server tests cover anonymous and temporary account denial, page validation, staff separation, active membership choice, foreign membership exclusion and the selected company's permissions. The profile endpoint returns only the current account's information and disables caching.
 - Angular lint passed, all 13 tests passed, the production build completed and npm audit reported 0 vulnerabilities. Tests cover forms, verification, reset, forced replacement, sign-in, company selection, permission checks, concurrent refresh, logout, translated activity and independent calendar choice.
