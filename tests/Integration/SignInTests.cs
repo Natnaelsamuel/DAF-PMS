@@ -46,6 +46,7 @@ public sealed partial class SignInTests : IAsyncLifetime
         Assert.True(temporary.MustChangePassword);
         await HealthAsync(temporary, 403);
         await GetAsync("memberships", temporary, 403);
+        await GetAsync("me", temporary, 403);
         await PostAsync("change-password", new { currentPassword = _password, newPassword = _password },
             400, temporary);
         var next = Password();
@@ -57,6 +58,11 @@ public sealed partial class SignInTests : IAsyncLifetime
         Assert.False(changed.MustChangePassword);
         await HealthAsync(changed, 200);
         await GetAsync("memberships", changed, 403);
+        var profile = await ProfileAsync(changed);
+        Assert.True(profile.PlatformStaff);
+        Assert.Empty(profile.Companies);
+        Assert.Null(profile.ActiveCompany);
+        Assert.Contains(Permissions.Health, profile.Permissions);
         await using var db = _site.Open();
         Assert.False(await db.Grants.AnyAsync(Ct));
     }
@@ -101,6 +107,38 @@ public sealed partial class SignInTests : IAsyncLifetime
         await PostAsync("logout", new { }, 204, other);
         await HealthAsync(other, 401);
         await PostAsync("refresh", new { other.RefreshToken }, 401);
+    }
+
+    [Fact]
+    public async Task ProfileShowsOnlyMyActiveMembershipsAndPermissionsForTheSelectedCompany()
+    {
+        await GetAsync("me", null, 401);
+        var owner = await RegisterAsync(_email, _password);
+        var member = await AddMemberAsync(owner);
+        await AddMemberAsync(await RegisterAsync(Email(), Password()));
+        await AddRoleAsync(member, "Reader", Permissions.ReadUsers);
+        var unscoped = await LoginAsync();
+        await GetAsync("me?page=0", unscoped, 400);
+        var profile = await ProfileAsync(unscoped);
+        Assert.Equal(_email, profile.Email);
+        Assert.False(profile.PlatformStaff);
+        Assert.Null(profile.ActiveCompany);
+        Assert.DoesNotContain(Permissions.ReadUsers, profile.Permissions);
+        Assert.Equal(new CompanyChoice(member.Id, "Fixture"), Assert.Single(profile.Companies));
+        Assert.False(profile.HasMore);
+        var scoped = await LoginAsync(membershipId: member.Id);
+        var next = await ProfileAsync(scoped, 2);
+        Assert.Empty(next.Companies);
+        Assert.Equal(profile.Companies[0], next.ActiveCompany);
+        Assert.Contains(Permissions.ReadUsers, next.Permissions);
+        Assert.DoesNotContain(Permissions.ReadStaffUsers, next.Permissions);
+    }
+
+    private async Task<SessionView> ProfileAsync(Credentials token, int page = 1)
+    {
+        var response = await GetAsync($"me?page={page}", token, 200);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        return (await response.Content.ReadFromJsonAsync<SessionView>(Ct))!;
     }
 
     private Task<bool> BootstrapAsync(string email, string password) =>

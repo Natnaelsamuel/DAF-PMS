@@ -94,6 +94,20 @@ internal static class SignInRoutes
             return Results.NoContent();
         }).RequireAuthorization(Permissions.Logout).WithSummary("End this session").Produces(204);
 
+        group.MapGet("/me", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct, int page = 1) =>
+        {
+            if (page is < 1 or > 1000000)
+            {
+                return Error(400, "invalid_page");
+            }
+            var profile = await sessions.DescribeAsync(UserId(principal), SessionId(principal),
+                principal.FindAll("permission").Select(claim => claim.Value).Order(StringComparer.Ordinal).ToArray(),
+                page, ct);
+            return profile is null ? Error(401, "authentication_required") : Results.Ok(profile);
+        }).RequireAuthorization(Permissions.ReadSession)
+            .WithSummary("Show my current permissions and active company memberships")
+            .Produces<SessionView>().ProducesProblem(400).ProducesProblem(401).ProducesProblem(403);
+
         group.MapGet("/memberships", async (ClaimsPrincipal principal, ISessions sessions, CancellationToken ct,
             int page = 1) => page is < 1 or > 1000000
                 ? Error(400, "invalid_page")
