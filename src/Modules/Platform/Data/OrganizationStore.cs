@@ -17,11 +17,30 @@ internal sealed class OrganizationStore(IdentityDatabase identity, ICurrentConte
             .Select(x => new OrganizationView(x.Id, x.Name, x.Tin, x.Status.ToString(), x.CreatedAt, x.UpdatedAt, x.Version))
             .ToArrayAsync(ct);
 
-    public Task<OrganizationView?> GetAsync(Guid id, CancellationToken ct) =>
-        identity.Organizations.AsNoTracking()
-            .Where(x => x.Id == id)
-            .Select(x => new OrganizationView(x.Id, x.Name, x.Tin, x.Status.ToString(), x.CreatedAt, x.UpdatedAt, x.Version))
-            .SingleOrDefaultAsync(ct);
+    public async Task<OrganizationView?> GetAsync(Guid id, CancellationToken ct)
+    {
+        var org = await identity.Organizations.AsNoTracking().SingleOrDefaultAsync(o => o.Id == id, ct);
+        if (org is null) return null;
+        var today = Organization.Today(clock.GetUtcNow());
+        var view = OrganizationView.From(org);
+        if (current.Permissions.Contains(Permissions.ManageSubscriptions))
+        {
+            var plan = await identity.Plans.AsNoTracking().SingleOrDefaultAsync(p => p.Id == org.PlanId, ct);
+            var used = await identity.Grants.CountAsync(g => g.OrganizationId == id && !g.Disabled, ct);
+            view = view with { Subscription = new SubscriptionView(id, org.Name, org.SubscriptionStatus(today),
+                org.PlanId, plan?.Name, org.RenewalDate, used, plan?.MaxUsers, org.Version, org.Suspended) };
+        }
+        if (current.Permissions.Contains(Permissions.ReviewRegistrations))
+        {
+            var source = await (from entry in identity.Registrations.AsNoTracking()
+                join user in identity.Users on entry.SubmitterId equals user.Id
+                where entry.ApprovedOrganizationId == id
+                select new { Entry = entry, user.Email }).SingleOrDefaultAsync(ct);
+            if (source is not null)
+                view = view with { Application = OnboardingStore.Application(source.Entry, source.Email!, null, null, today) };
+        }
+        return view;
+    }
 
     public async Task<OrganizationResult> CreateAsync(string name, string tin, CancellationToken ct)
     {

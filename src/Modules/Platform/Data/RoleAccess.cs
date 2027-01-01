@@ -40,7 +40,9 @@ internal sealed class RoleAccess(IdentityDatabase identity, CompanyDatabases com
                 // New permissions must be consciously granted to the first administrator.
                 return [Permissions.Health, Permissions.ReadStaffRoles, Permissions.ManageStaffRoles,
                     Permissions.AssignStaffRoles, Permissions.ReadOrganizations, Permissions.ManageOrganizations,
-                    Permissions.ReadStaffUsers, Permissions.ManageStaffUsers, Permissions.ReadStaffAudit];
+                    Permissions.ReadStaffUsers, Permissions.ManageStaffUsers, Permissions.ReadStaffAudit,
+                    Permissions.ReviewRegistrations, Permissions.ConfigureRegistration,
+                    Permissions.ManagePlans, Permissions.ManageSubscriptions];
             }
 
             return await ResolveAsync<StaffRole, StaffAssignment>(identity, user.AccountId, RoleArea.Staff, ct);

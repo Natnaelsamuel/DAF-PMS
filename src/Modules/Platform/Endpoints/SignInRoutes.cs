@@ -88,6 +88,17 @@ internal static class SignInRoutes
             .WithDescription("Reusing an old refresh token revokes the session. Update Authorize with the new access token.")
             .Produces<Credentials>().Produces(204).ProducesProblem(400).ProducesProblem(401).ProducesProblem(403);
 
+        group.MapPost("/start-registration", async (EmailRequest body, SignIn feature, CancellationToken ct) =>
+        {
+            await feature.RequestAsync(body.Email, true, ct, registration: true);
+            return Results.Accepted();
+        }).AllowAnonymous().WithSummary("Request a company representative account code").Produces(202);
+
+        group.MapPost("/complete-registration", async (Reset body, SignIn feature, CancellationToken ct) =>
+            Confirmed(await feature.CompleteRegistrationAsync(body.Email, body.Code, body.NewPassword, ct)))
+            .AllowAnonymous().WithSummary("Verify a representative and set the first password")
+            .Produces(204).ProducesProblem(400);
+
         group.MapPost("/request-verification", async (EmailRequest body, SignIn feature, CancellationToken ct) =>
         {
             await feature.RequestAsync(body.Email, true, ct);

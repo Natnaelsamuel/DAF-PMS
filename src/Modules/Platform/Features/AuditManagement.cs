@@ -7,7 +7,12 @@ internal sealed record AuditLogView(
     string EntityType,
     string EntityId,
     string ChangesJson,
-    DateTimeOffset OccurredAt);
+    DateTimeOffset OccurredAt)
+{
+    public string? Actor { get; init; }
+    public string? Target { get; init; }
+    public string? Member { get; init; }
+}
 
 internal interface IAuditQueryStore
 {

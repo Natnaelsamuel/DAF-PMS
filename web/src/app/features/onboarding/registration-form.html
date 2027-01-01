@@ -1,0 +1,51 @@
+@let text = t();
+@let config = rules();
+<form class="panel" #registration="ngForm" (ngSubmit)="registration.valid && !preview() && !busy() && submit()">
+  <fieldset [disabled]="busy()">
+    <div class="row"><h2>{{ text.signup }}</h2><span class="badge">{{ email() || text.email }}</span></div>
+    <div class="fields">
+      <label>{{ text.legalName }} *<input name="name" [(ngModel)]="details.name" required maxlength="200" /></label>
+      <label>{{ text.tin }} *<input name="tin" [(ngModel)]="details.tin" required maxlength="64" /></label>
+      @for (key of fields; track key) {
+        @if (config[key] !== 'hidden') {
+          <label [class.full]="key === 'address'">{{ text[key] }} {{ config[key] === 'required' ? '*' : '' }}
+            <input [name]="key" [attr.name]="key" [required]="config[key] === 'required'" [(ngModel)]="details[key]"
+              #field="ngModel" [pattern]="key === 'phone' ? phonePattern : '.*'"
+              [maxlength]="limits[key]" [type]="key === 'phone' ? 'tel' : key === 'website' ? 'url' : 'text'" />
+            @if (field.hasError('pattern')) { <small>{{ text.phoneHint }}</small> }
+          </label>
+        }
+      }
+      @for (field of config.customFields; track field.id) {
+        <label [for]="field.id" [class.full]="field.kind === 'multiline'">
+          {{ field.label[p.language()] || text.newField }} {{ field.required ? '*' : '' }}
+          @switch (field.kind) {
+            @case ('multiline') {
+              <textarea rows="4" [id]="field.id" [name]="field.id" [required]="field.required"
+                [(ngModel)]="answers[field.id]" maxlength="2000"></textarea>
+            }
+            @case ('select') {
+              <select [id]="field.id" [name]="field.id" [required]="field.required" [(ngModel)]="answers[field.id]">
+                <option value="">{{ text.chooseOption }}</option>
+                @for (option of field.options; track $index) {
+                  <option [value]="$index.toString()">{{ option[p.language()] }}</option>
+                }
+              </select>
+            }
+            @default {
+              <input [type]="field.kind" [id]="field.id" [name]="field.id" [required]="field.required"
+                [email]="field.kind === 'email'" [(ngModel)]="answers[field.id]" step="any" maxlength="250" />
+            }
+          }
+        </label>
+      }
+    </div>
+    <small>* {{ text.fieldRequired }}</small>
+    <div class="actions">
+      <button class="primary" type="submit" [disabled]="preview() || registration.invalid">{{ text.submit }}<app-icon name="arrow" /></button>
+      @if (cancelable()) {
+        <button class="quiet" type="button" (click)="cancelled.emit()">{{ text.cancel }}</button>
+      }
+    </div>
+  </fieldset>
+</form>

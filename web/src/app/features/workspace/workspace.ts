@@ -8,12 +8,20 @@ import { Brand, Calendar, LanguageSwitch, Pager } from '../../shared/controls';
 import { Dialog } from '../../shared/dialog';
 import { Table, Grid } from '../../shared/table';
 import { Icon } from '../../shared/icon';
+import { Courtyard } from './courtyard';
 import { Skyline } from '../../shared/skyline';
 import { records } from './records';
+import { Applications } from '../onboarding/applications';
+import { RegistrationSettings } from '../onboarding/registration-settings';
+import { Subscriptions } from '../onboarding/subscriptions';
+import { Directory } from '../onboarding/directory';
+import { ActivityLog } from '../onboarding/activity';
+import { CompanySetup } from '../onboarding/company-setup';
 
 @Component({
   selector: 'app-workspace',
-  imports: [RouterLink, Brand, Calendar, LanguageSwitch, Icon, Dialog, Table, Pager, Skyline],
+  imports: [RouterLink, Brand, Calendar, LanguageSwitch, Icon, Dialog, Table, Pager, Skyline, Courtyard,
+    Applications, RegistrationSettings, Subscriptions, CompanySetup, Directory, ActivityLog],
   templateUrl: './workspace.html',
   styleUrl: './workspace.css',
 })
@@ -25,7 +33,10 @@ export class Workspace {
   protected readonly page: Page = inject(ActivatedRoute).snapshot.data['page'];
   protected readonly menu = computed(() => pages.filter(page => this.session.allowed(page.permission)));
   protected readonly overview = this.page.title === 'overview';
-  protected readonly current = this.overview ? this.menu().find(p => p.title === 'audit') : this.page;
+  protected readonly current = this.overview ? this.menu().find(p => p.title === 'audit') :
+    (this.page.title === 'settings' && this.session.allowed('platform.settings.manage')) ||
+    ['audit', 'organizations', 'registrations', 'review', 'registrationSettings', 'plans', 'subscriptions'].includes(this.page.title)
+      ? undefined : this.page;
   protected readonly open = signal(false);
   protected readonly number = signal(1);
   protected readonly grid = signal<(() => Grid) | null>(null);

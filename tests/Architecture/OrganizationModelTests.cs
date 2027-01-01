@@ -40,7 +40,8 @@ public class OrganizationModelTests
         Type[] reviewed = [typeof(Account), typeof(LoginGrant), typeof(Session), typeof(SpentRefresh),
             typeof(EmailChallenge), typeof(IdentityUserClaim<Guid>), typeof(IdentityUserLogin<Guid>),
             typeof(IdentityUserToken<Guid>), typeof(StaffRole), typeof(StaffAssignment),
-            typeof(Organization), typeof(StaffAuditLog)];
+            typeof(Organization), typeof(StaffAuditLog), typeof(Registration),
+            typeof(RegistrationForm), typeof(SubscriptionPlan)];
         var entities = db.Model.GetEntityTypes().ToArray();
         Assert.Equal(reviewed.Length, entities.Length);
         foreach (var entity in entities)

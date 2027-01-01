@@ -39,6 +39,8 @@ internal interface ICodeDelivery
 
 internal interface IAccounts
 {
+    Task StartRegistrationAsync(string email, CancellationToken ct);
+    Task<bool> CompleteRegistrationAsync(string email, string code, string password, CancellationToken ct);
     Task<bool> BootstrapAsync(string email, string password, CancellationToken ct);
     Task RequestAsync(string email, bool verification, CancellationToken ct);
     Task<bool> ConfirmAsync(string email, string code, string? newPassword, CancellationToken ct);
@@ -70,13 +72,20 @@ internal sealed class SignIn(IAccounts accounts, ISessions sessions)
         ValidEmail(email) && ValidPassword(password)
             ? await accounts.LoginAsync(email!.Trim(), password!, membershipId, ct) : null;
 
-    public async Task RequestAsync(string? email, bool verification, CancellationToken ct)
+    public async Task RequestAsync(string? email, bool verification, CancellationToken ct, bool registration = false)
     {
         // Mask normal differences in lookup, database write and local pickup time.
         var start = Stopwatch.GetTimestamp();
         if (ValidEmail(email))
         {
-            await accounts.RequestAsync(email!.Trim(), verification, ct);
+            if (registration)
+            {
+                await accounts.StartRegistrationAsync(email!.Trim(), ct);
+            }
+            else
+            {
+                await accounts.RequestAsync(email!.Trim(), verification, ct);
+            }
         }
         var remaining = TimeSpan.FromMilliseconds(150) - Stopwatch.GetElapsedTime(start);
         if (remaining > TimeSpan.Zero)
@@ -84,6 +93,10 @@ internal sealed class SignIn(IAccounts accounts, ISessions sessions)
             await Task.Delay(remaining, ct);
         }
     }
+
+    public async Task<bool> CompleteRegistrationAsync(string? email, string? code, string? password, CancellationToken ct) =>
+        ValidEmail(email) && ValidCode(code) && ValidPassword(password)
+        && await accounts.CompleteRegistrationAsync(email!.Trim(), code!, password!, ct);
 
     public async Task<bool> VerifyAsync(string? email, string? code, CancellationToken ct) =>
         ValidEmail(email) && ValidCode(code)

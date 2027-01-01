@@ -1,6 +1,9 @@
 import { Component, input } from '@angular/core';
 
 const paths = {
+  rain: 'M6 15a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8M9 14l-2 5m7-4-3 7m7-5-1 3',
+  review: 'M8 5H4v17h16V5h-4M8 3h8v4H8ZM8 14l3 3 5-6',
+  layers: 'M2 7l10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
   mail: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm-2 2 10 7 10-7',

@@ -45,6 +45,44 @@ describe('Account screens', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
+  it('verifies the representative before signing in and opening the company form', async () => {
+    click('.register');
+    fill('email', email);
+    click();
+    const start = http.expectOne(endpoint + 'start-registration');
+    expect(start.request.body).toEqual({ email });
+    start.flush(null, { status: 202, statusText: 'Accepted' });
+    await rendered();
+    const code = crypto.randomUUID();
+    const newPassword = password();
+    fill('code', code);
+    fill('nextPassword', newPassword);
+    click();
+    const complete = http.expectOne(endpoint + 'complete-registration');
+    expect(complete.request.body).toEqual({ email, code, newPassword });
+    complete.flush(null);
+    await rendered();
+    const login = http.expectOne(endpoint + 'login');
+    expect(login.request.body.password).toBe(newPassword);
+    login.flush({ accessToken: crypto.randomUUID(), accessUntil: new Date(Date.now() + 600000) });
+    await rendered();
+    http.expectOne(endpoint + 'me').flush({
+      email, platformStaff: false, companies: [], permissions: ['platform.session.read', 'platform.registrations.submit'],
+    });
+    await rendered();
+    expect(TestBed.inject(Router).url).toBe('/registrations');
+    expect(root.querySelector('a[href="/registration-review"]')).toBeNull();
+    http.expectOne('/api/v1/registrations/form').flush({
+      representative: 'required', phone: 'required', address: 'optional', license: 'hidden', website: 'hidden',
+    });
+    await rendered();
+    http.expectOne('/api/v1/registrations?page=1').flush([]);
+    await rendered();
+    expect(root.querySelectorAll('form input')).toHaveLength(5);
+    expect(root.querySelectorAll('form input[required]')).toHaveLength(4);
+    expect(root.querySelector('form .primary:disabled')).toBeTruthy();
+  });
+
   it('requests a fresh verification code and confirms an email before sign-in', async () => {
     click('.links .link');
     fill('email', email);

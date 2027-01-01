@@ -6,22 +6,44 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DafPms.Modules.Platform.Data;
 
-internal sealed class SettingsStore(CompanyDatabases companies, ICurrentContext current, TimeProvider clock)
+internal sealed class SettingsStore(IdentityDatabase identity, CompanyDatabases companies, ICurrentContext current, TimeProvider clock)
     : ISettingsStore
 {
     public async Task<OrganizationSettingsView> GetAsync(CancellationToken ct)
     {
         await using var company = companies.Open(current);
         var row = await company.Set<OrganizationSettings>().AsNoTracking().SingleOrDefaultAsync(ct);
-        return row is null ? OrganizationSettingsView.Default : OrganizationSettingsView.From(row);
+        var org = await identity.Organizations.AsNoTracking().SingleAsync(o => o.Id == current.OrganizationId, ct);
+        return View(row, org);
     }
 
+    private static OrganizationSettingsView View(OrganizationSettings? row, Organization org) =>
+        (row is null ? OrganizationSettingsView.Default : OrganizationSettingsView.From(row)) with
+        {
+            LegalName = org.Name, OrganizationVersion = org.Version
+        };
+
     public async Task<SettingsResult> UpdateAsync(string displayName, string currency, string language,
-        string timeZone, byte[]? version, CancellationToken ct)
+        string timeZone, byte[]? version, byte[]? organizationVersion, CancellationToken ct)
     {
+        await using var transaction = identity.Database.CurrentTransaction is null
+            ? await identity.Database.BeginTransactionAsync(ct) : null;
+        var org = await SubscriptionAccess.LockAsync(identity, current.OrganizationId, ct);
+        if (org is null) return new(PlatformError.Missing);
+        if (organizationVersion is not null && !org.Version.SequenceEqual(organizationVersion))
+            return new(PlatformError.Conflict);
         await using var company = companies.Open(current);
         var row = await company.Set<OrganizationSettings>().SingleOrDefaultAsync(ct);
         var now = clock.GetUtcNow();
+        var changes = new Dictionary<string, object?>();
+        void Track(string key, string before, string after)
+        {
+            if (before != after) changes[key] = new Dictionary<string, object?> { ["before"] = before, ["after"] = after };
+        }
+        Track("legalName", org.Name, displayName);
+        Track("defaultCurrency", row?.DefaultCurrency ?? OrganizationSettings.DefaultCurrencyCode, currency);
+        Track("defaultLanguage", row?.DefaultLanguage ?? OrganizationSettings.DefaultLanguageCode, language);
+        Track("timeZone", row?.TimeZone ?? OrganizationSettings.DefaultTimeZoneId, timeZone);
         if (row is null)
         {
             if (version is { Length: > 0 })
@@ -46,18 +68,18 @@ internal sealed class SettingsStore(CompanyDatabases companies, ICurrentContext 
 
         company.Set<CompanyAuditLog>().Add(CompanyAuditLog.Record(
             current.UserId, "settings.updated", "OrganizationSettings", current.OrganizationId.ToString(),
-            new Dictionary<string, object?>
-            {
-                ["displayName"] = row.DisplayName,
-                ["defaultCurrency"] = row.DefaultCurrency,
-                ["defaultLanguage"] = row.DefaultLanguage,
-                ["timeZone"] = row.TimeZone
-            }, now));
+            changes, now));
 
         try
         {
+            if (org.Name != displayName)
+            {
+                org.Update(displayName, org.Tin, now);
+                await identity.SaveChangesAsync(ct);
+            }
             await company.SaveChangesAsync(ct);
-            return new(Settings: OrganizationSettingsView.From(row));
+            if (transaction is not null) await transaction.CommitAsync(ct);
+            return new(Settings: View(row, org));
         }
         catch (DbUpdateConcurrencyException)
         {

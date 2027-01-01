@@ -1,0 +1,18 @@
+.setting {display:grid;grid-template-columns:1fr minmax(110px,42%);align-items:center;gap:12px;
+  padding:14px 0;border-bottom:1px solid var(--line)}
+.setting select {margin:0;font-size:14px}
+.toolbar {margin:0 0 8px}
+.toolbar p {max-width:60ch}
+.preview {min-width:0;position:sticky;top:12px}
+.preview:not(.wide) {margin-top:14px;background:#e1efea;border:1px solid #d2e6dd;border-radius:20px;padding:20px}
+.preview h2 {display:flex;align-items:center;gap:12px;color:var(--accent)}
+.preview p {font-size:14px;margin:12px 0}
+.custom {padding:16px;border-radius:12px;margin-top:16px;background:#f4f7f5;animation:enter .25s ease}
+.custom strong {font-size:13px;color:var(--accent)}
+.up app-icon {transform:rotate(180deg)}
+.pair,.option {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;align-items:end}
+.option {grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+.check {min-height:46px;display:flex;align-items:center;gap:8px}
+.check input {min-height:0;width:18px;height:18px;accent-color:var(--accent);margin:0}
+@media(max-width:1050px){.preview{position:static}}
+@media(max-width:550px){.pair{grid-template-columns:1fr}.custom{padding:10px}.toolbar button{margin-top:8px}}

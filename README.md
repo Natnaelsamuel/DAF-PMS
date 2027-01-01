@@ -14,7 +14,7 @@ If the local database is absent, create it once in SQL Server Management Studio 
 sqlcmd.exe -S localhost -E -C -b -d master -Q "IF DB_ID(N'dafpms') IS NULL EXEC(N'CREATE DATABASE [dafpms]');"
 ```
 
-Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. The account needs permission to create tables and schemas in this isolated database. Tests run migrations under random schema names and roll back fixture tables and synthetic data. The concurrency test shares two randomly named SQL Server temporary tables across independent connections. SQL Server releases them when the connections close. Tests also work on an empty `dafpms`.
+Integration tests use the current Windows identity, encrypt the connection and trust the local instance certificate. The account needs permission to create tables and schemas in this isolated database. Tests run migrations under random schema names and roll back fixture tables and synthetic data. Concurrency tests share randomly named SQL Server temporary tables across independent connections. SQL Server releases them when the connections close. Tests also work on an empty `dafpms`.
 
 ## Restore a fresh clone
 
@@ -64,7 +64,7 @@ Open [localhost:4200](http://localhost:4200). The Angular development server for
 1. Open [sign-in](http://localhost:4200/sign-in). Switch languages with the globe, then select the date to change calendar independently. Dates use Addis Ababa time. The moon button changes the illustration. The app respects the device's reduced motion preference.
 2. For a new administrator, complete [one-time setup](#first-daftech-administrator). Choose **Verify email** and enter the newest verification code from `%LOCALAPPDATA%\DAF-PMS\pickup`. Sign in with the temporary password, replace it and sign in again. Already verified users can sign in directly.
 3. Company users choose an active membership. The form keeps the password in memory during this step, ends the initial session and signs in for the selected membership. To switch companies, sign out and sign back in. DAFTech accounts go straight to the platform workspace.
-4. Check **Overview** and the permitted read-only lists. The overview shows up to five recent events when authorized. Use [Swagger](#platform-services-in-swagger) for management changes. On phones the menu holds account actions. Choose **Sign out** and confirm.
+4. Check **Overview** and the permitted pages. The overview shows up to five recent events when authorized. See [company onboarding](#company-onboarding) for registration, plans, settings and invitations. Use [Swagger](#platform-services-in-swagger) for other administrative changes. On phones the menu holds account actions. Choose **Sign out** and confirm.
 5. Use **Forgot password?** to request a reset code. Development writes it to the newest `reset-*.txt` in the same private pickup folder. A successful password change or reset ends all sessions.
 
 Reload an authorized page after signing in. The app restores your account, active company and permissions before opening the page. If you reload while choosing a company, enter the password again to finish selecting it. A temporary password still requires replacement. After signing out, reload a protected URL and confirm that sign-in opens.
@@ -74,6 +74,28 @@ Access tokens stay in memory. A host-only `Secure`, `HttpOnly`, `SameSite=Strict
 Angular sends `X-DAF-Browser: 1` on login, refresh, sign-out and password change. The API requires a matching Origin and same-origin fetch metadata for cookie mode. Keep the SPA and API on one HTTPS origin and preserve the original scheme and host at the API. For local development use `http://localhost:4200` with the supplied proxy and a browser supporting secure cookies on localhost. Cross-origin CORS settings do not enable cookie mode.
 
 Browser login and refresh return only the access token, access expiry, session ID and password-change flag. Browser refresh sends `{}` and returns 204 if the cookie is absent. The Swagger instructions below use the separate body-token format. API permissions remain authoritative. The routing and menu rules are in `web/src/app/core/pages.ts`.
+
+## Company onboarding
+
+Use synthetic details on local `dafpms`. Manually submitted forms persist. Use separate browser profiles for the reviewer and representative, or sign out between accounts.
+
+1. Sign in as an authorized DAFTech administrator. In **Registration settings**, preview and save the required, optional or hidden fields. The legal name, unique TIN and verified account email are fixed. In **Plans**, publish a plan with an ETB price, term in days and active user limit. There are no seeded plans or trials.
+2. On [sign-in](http://localhost:4200/sign-in), select **Register a company** with a new email. Use the newest `verify-*.txt` code in `%LOCALAPPDATA%\DAF-PMS\pickup` and set a password. Existing company users sign in and open **My registrations**. Submit the form and verify the application shows **In review** with no new company access.
+3. As DAFTech, open **Company applications**, expand the pending row and choose a plan. **Approve and activate** creates the company and assigns its original verified submitter as administrator. To test rejection, use a separate application, enter a reason visible to the applicant and check that the applicant can resubmit.
+4. Sign out and back in as the representative. Choose the company, save **Company settings**, then add a staff member under **Users**. New accounts require a temporary password, verification and a password change. Existing accounts join by email. Give staff only their required [roles in Swagger](#roles-and-permissions). The administrator and enabled invitations count toward the plan limit.
+5. In **Subscriptions**, DAFTech can assign a plan, update the renewal date, suspend or restore access. Select an audit reason for each change. For a local check, set renewal to six days ago to see **Grace period**, then seven days ago to see **Suspended**. The representative can still sign in and check **My registrations**. Set a future date to renew. A manual suspension also requires **Restore access**.
+
+Terms start on approval or assignment. Renewal uses the Addis Ababa calendar day and includes seven days of full access beginning on the due date. Enter renewal dates in Gregorian format. The selected calendar controls the preview. Retiring a plan leaves existing terms intact. Publish a replacement to change terms. Finance owns payment records.
+
+The API exposes `/api/v1/registrations` for applicants and separate DAFTech permissions for `/api/v1/registration-settings`, `/api/v1/registration-review`, `/api/v1/plans` and `/api/v1/subscriptions`. Read the current version before changing a record. Stale decisions return 409.
+
+### Check company details, registration fields and activity
+
+- In **Registration settings**, choose **Add field**. Supply both labels, choose a type and set whether an answer is required. Use the arrows to order custom fields. **Full preview** uses the applicant form with a placeholder for the verified email and submission disabled. Switch languages to check labels. Choose **Edit fields** to return and save.
+- Up to 30 custom fields are supported. Choose short text, long text, email, number, date or a dropdown with 2–30 bilingual options. Document fields await P1-T6. Swagger submissions use the current `formVersion` from the form's `version` and an `answers` object keyed by field ID. Send string values, Gregorian ISO dates and zero-based dropdown indexes as strings.
+- As DAFTech, expand **Organizations** to see the current company name, TIN and dates. Registration reviewers also see the original application, including saved custom labels and answers. Subscription managers see the plan, renewal and used seats.
+- As a company administrator, open **Company settings**. If an earlier display name differs, choose **Use saved display name** to copy it into the legal name field. Save to update the company name in the current session, membership picker, directory and subscriptions. The original registration stays unchanged. When using Swagger, send `displayName` with the current settings `version` and `organizationVersion`.
+- Expand **Activity log** for the actor, action, time, affected record and recorded changes. Account and record labels are resolved with current permissions. Older events may lack previous values. The overview shows the skyline for DAFTech and a courtyard with independent night and rain controls for company accounts.
 
 ## Environment configuration
 
@@ -123,6 +145,8 @@ Start the Host and send JSON to `http://localhost:5080/api/v1/auth` on the same 
 | `/verify-email` | `email`, `code` | 204. Verification grants no company access. |
 | `/login` | `email`, `password`, optional `membershipId` | 200 with access and refresh tokens, expiry times and `mustChangePassword`. |
 | `/change-password` | `currentPassword`, `newPassword` | Protected. 204. Sign in again with the new password. |
+| `/start-registration` | `email` | 202. Eligible new accounts receive a local registration code. |
+| `/complete-registration` | `email`, `code`, `newPassword` | 204. Sign in to submit a company application. |
 | `/refresh` | `refreshToken` | 200 with a replacement pair. Reusing a spent token revokes that session. |
 | `/logout` | None | Protected. 204 revokes that session. |
 | `/request-verification`, `/forgot-password` | `email` | 202 regardless of account status. Eligible accounts receive a new local code. |
@@ -167,7 +191,7 @@ Sign in as the DAFTech administrator and use **Authorize**. These operations per
 3. Authorize as the administrator again. Assign the Health monitor role using `PUT /api/v1/staff-roles/{id}/members/{memberId}` with the role ID and staff account ID. Expect 204. Inspect `GET /api/v1/staff-audit-logs` for the assignment.
 4. Sign in again as that member. Expect 200 on `GET /ready` and 403 on `GET /api/v1/organizations`. If roles changed before verification, request a fresh verification code.
 
-Authorized DAFTech staff manage the organization directory at `/api/v1/organizations` using a name, unique TIN and the current version for changes. Deactivation ends company sessions. Creating a directory entry gives nobody a company role. Self-registration, approval and first administrator assignment remain P1-T7.
+Authorized DAFTech staff manage the organization directory at `/api/v1/organizations` using a name, unique TIN and the current version for changes. Deactivation ends company sessions. A new direct directory entry requires a plan before adding users and grants no role. Use [company onboarding](#company-onboarding) to appoint the first administrator. Organizations that predate the subscription migration keep their access until a plan is assigned.
 
 Company sessions use `/api/v1/users`, `/api/v1/organization/settings` and `/api/v1/audit-logs`. A new account needs a temporary password. An existing company account can join another organization with the same email and no password change. Disabling a membership leaves other companies accessible. Use the version from the most recent settings response when saving changes.
 

@@ -25,7 +25,7 @@
           @if (mode !== 'change') {
             <app-field label="email" type="email" [control]="email" placeholder="emailHint" autocomplete="email" />
           }
-          @if (mode === 'verify' || mode === 'reset') {
+          @if (mode === 'verify' || mode === 'reset' || mode === 'activate') {
             <app-field label="code" [control]="code" autocomplete="one-time-code" />
           }
           @if (mode === 'login' || mode === 'change') {
@@ -36,12 +36,12 @@
               }
             </app-field>
           }
-          @if (mode === 'reset' || mode === 'change') {
+          @if (mode === 'reset' || mode === 'change' || mode === 'activate') {
             <app-field label="nextPassword" [control]="replacement" type="password" autocomplete="new-password" />
             <small>{{ text.rules }}</small>
           }
           <button class="primary" type="submit">
-            {{ text[mode === 'recover' ? 'send' : mode] }}
+            {{ text[mode === 'recover' ? 'send' : mode === 'signup' ? 'sendCode' : mode] }}
             @if (busy()) { <span class="spinner"></span> } @else { <app-icon name="arrow" /> }
           </button>
         }
@@ -49,6 +49,12 @@
           @switch (mode) {
             @case ('login') {
               {{ text.first }} <button type="button" class="link" (click)="go('verify')">{{ text.verify }}</button>
+              <button type="button" class="choice register" (click)="go('signup')">
+                <app-icon name="building" />{{ text.signup }}<app-icon name="arrow" />
+              </button>
+            }
+            @case ('activate') {
+              <button type="button" class="link" (click)="go('signup')">{{ text.resend }}</button>
             }
             @case ('verify') {
               <button type="button" class="link" (click)="submit(undefined, undefined, true)">{{ text.resend }}</button>

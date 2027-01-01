@@ -1,0 +1,80 @@
+@let text = t();
+<p>{{ reviewer ? text.reviewHint : text.registrationHint }}</p>
+<app-feedback [screen]="this" />
+@if (rules(); as config) {
+  @if (!editing()) {
+    <button class="primary" (click)="editing.set(true)"><app-icon name="building" />{{ text.signup }}</button>
+  } @else {
+    <app-registration-form [rules]="config" [email]="session.profile()?.email" [busy]="busy()"
+      [cancelable]="!!entries().length" (cancelled)="editing.set(false)" (submitted)="apply($event)" />
+  }
+}
+@for (item of entries(); track item.id) {
+  <details [open]="!reviewer && $first">
+    <summary>
+      <span class="letter">{{ item.name.slice(0,1).toUpperCase() }}</span>
+      <div><strong>{{ item.name }}</strong><small>{{ reviewer ? item.email : p.date(item.verifiedAtSubmission) }}</small></div>
+      <span class="badge" [attr.data-state]="item.state">{{ text[item.state] }}</span><app-icon name="down" />
+    </summary>
+    <div class="body">
+      <dl>
+        <div><dt>{{ text.tin }}</dt><dd>{{ item.tin }}</dd></div>
+        <div><dt>{{ text.email }}</dt><dd>{{ item.email }}</dd></div>
+        <div><dt>{{ text.submitted }}</dt><dd>{{ p.date(item.verifiedAtSubmission,true) }}</dd></div>
+        @for (key of fields; track key) {
+          @if (item[key]) { <div><dt>{{ text[key] }}</dt><dd>{{ item[key] }}</dd></div> }
+        }
+        @for (answer of item.answers; track answer.id) {
+          <div><dt>{{ answer.label[p.language()] }}</dt><dd>{{ answer.choice?.[p.language()] ?? answer.value }}</dd></div>
+        }
+        @if (item.decidedAt) { <div><dt>{{ text.decided }}</dt><dd>{{ p.date(item.decidedAt,true) }}</dd></div> }
+        @if (item.reason) { <div><dt>{{ text.rejection }}</dt><dd>{{ item.reason }}</dd></div> }
+      </dl>
+      @if (item.subscription && item.renewalDate) {
+        <div class="inset row">
+          <strong>{{ item.plan }}</strong>
+          <span>{{ text.renewalDate }} · {{ p.date(item.renewalDate) }}</span>
+          <span class="badge" [attr.data-state]="item.subscription">{{ text[item.subscription] }}</span>
+        </div>
+        @if (!reviewer && item.subscription !== 'Suspended' && !session.profile()?.activeCompany) {
+          <p role="status">{{ text.approvedHint }}</p>
+        }
+      }
+      @if (reviewer && item.state === 'Pending') {
+        <fieldset [disabled]="busy()">
+          @if (selected() !== item.id) {
+            <div class="actions">
+              <button class="primary" (click)="prepare(item, 'approve')">{{ text.selectPlan }}</button>
+              <button class="quiet danger" (click)="prepare(item, 'reject')">{{ text.reject }}</button>
+            </div>
+          } @else {
+            <div class="inset">
+              @if (mode() === 'approve') {
+                <label>{{ text.plan }}
+                  <select [(ngModel)]="planId">
+                    <option value="">{{ text.selectPlan }}</option>
+                    @for (plan of plans(); track plan.id) {
+                      <option [value]="plan.id">{{ plan.name }} · {{ price(plan) }} · {{ plan.termDays }} {{ text.days }} · {{ plan.maxUsers }} {{ text.users }}</option>
+                    }
+                  </select>
+                </label>
+                @if (!plans().length) { <p>{{ text.noPlans }}</p> }
+                <app-pager [page]="planPage()" [more]="plans().length === 50" (move)="movePlans($event)" />
+              } @else {
+                <label>{{ text.rejection }}<input [(ngModel)]="reason" maxlength="500" required /></label>
+              }
+              <div class="actions">
+                <button [class]="mode() === 'approve' ? 'primary' : 'quiet danger'" (click)="decide(item)"
+                  [disabled]="mode() === 'approve' ? !planId : !reason.trim()">{{ text[mode()!] }}</button>
+                <button class="quiet" (click)="selected.set(null)">{{ text.cancel }}</button>
+              </div>
+            </div>
+          }
+        </fieldset>
+      }
+    </div>
+  </details>
+} @empty {
+  @if (!busy() && !editing() && !error()) { <p class="panel">{{ text.empty }}</p> }
+}
+<app-pager [page]="number()" [more]="entries().length === 50" (move)="move($event)" />

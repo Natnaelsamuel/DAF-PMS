@@ -53,10 +53,53 @@ internal sealed class Accounts(IdentityDatabase db, UserManager<Account> users, 
         }
     }
 
+    public async Task StartRegistrationAsync(string email, CancellationToken ct)
+    {
+        if (!delivery.Available) return;
+        var account = await users.FindByEmailAsync(email);
+        if (account is null)
+        {
+            account = Account.Register(email);
+            if (!(await users.CreateAsync(account)).Succeeded) return;
+        }
+        if (account.Disabled || account.IsPlatformStaff || account.EmailConfirmed || account.PasswordHash is not null) return;
+        try
+        {
+            await IssueAsync(account, Purpose.Register, ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return; // A concurrent request issued the code.
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return; // A concurrent request registered the same email.
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogError("Registration code pickup failed.");
+        }
+    }
+
+    public Task<bool> CompleteRegistrationAsync(string email, string code, string password, CancellationToken ct) =>
+        SaveAsync(async () =>
+        {
+            var account = await users.FindByEmailAsync(email);
+            if (account is null || account.Disabled || account.IsPlatformStaff || account.EmailConfirmed ||
+                account.PasswordHash is not null) return false;
+            var challenge = await db.Challenges.FindAsync([account.Id], ct);
+            if (challenge is null || !challenge.Consume(Purpose.Register, account.SecurityStamp, Digest(code),
+                clock.GetUtcNow())) return false;
+            if (!(await users.AddPasswordAsync(account, password)).Succeeded) return false;
+            account.EmailConfirmed = true;
+            return true;
+        }, ct);
+
     public async Task RequestAsync(string email, bool verification, CancellationToken ct)
     {
         var account = await users.FindByEmailAsync(email);
-        if (!delivery.Available || account is null || account.Disabled || account.EmailConfirmed == verification)
+        if (!delivery.Available || account is null || account.Disabled || account.PasswordHash is null ||
+            account.EmailConfirmed == verification)
         {
             return;
         }
@@ -94,7 +137,7 @@ internal sealed class Accounts(IdentityDatabase db, UserManager<Account> users, 
         challenge.Issue(purpose, account.SecurityStamp!, Digest(code),
             clock.GetUtcNow().AddMinutes(settings.CodeMinutes), settings.CodeAttempts);
         await db.SaveChangesAsync(ct);
-        await delivery.DeliverAsync(account.Email!, code, purpose == Purpose.Verify, ct);
+        await delivery.DeliverAsync(account.Email!, code, purpose != Purpose.Recover, ct);
     }
 
     public Task<bool> ConfirmAsync(string email, string code, string? newPassword, CancellationToken ct) =>
@@ -155,7 +198,7 @@ internal sealed class Accounts(IdentityDatabase db, UserManager<Account> users, 
             }
 
             if (grant.HasValue && (account.MustChangePassword || account.IsPlatformStaff ||
-                !await db.ActiveGrants.AnyAsync(g => g.AccountId == account.Id && g.Id == grant, ct)))
+                !await db.ActiveGrants(clock.GetUtcNow()).AnyAsync(g => g.AccountId == account.Id && g.Id == grant, ct)))
             {
                 return null;
             }

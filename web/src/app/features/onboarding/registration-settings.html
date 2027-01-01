@@ -1,0 +1,74 @@
+@let text = t();
+<app-feedback [screen]="this" />
+@if (rules(); as config) {
+  <div class="row toolbar">
+    <p class="muted">{{ expanded() ? text.previewHint : text.fixedHint }}</p>
+    <button class="quiet" (click)="expanded.set(!expanded())"><app-icon [name]="expanded() ? 'back' : 'eye'" />
+      {{ expanded() ? text.editFields : text.fullPreview }}</button>
+  </div>
+  <div [class.split]="!expanded()">
+    @if (!expanded()) {
+      <fieldset class="panel" [disabled]="busy()">
+        <h2>{{ text.editableFields }}</h2>
+        @for (key of fields; track key) {
+          <label class="setting">
+            {{ text[key] }}
+            <select [(ngModel)]="config[key]" [attr.aria-label]="text[key]">
+              <option value="required">{{ text.fieldRequired }}</option>
+              <option value="optional">{{ text.optional }}</option>
+              <option value="hidden">{{ text.hidden }}</option>
+            </select>
+          </label>
+        }
+        @for (field of config.customFields; track field.id; let i = $index) {
+          <div class="custom">
+            <div class="row">
+              <strong>{{ text.newField }} · {{ i + 1 }}</strong>
+              <div class="row">
+                <button class="icon up" [disabled]="$first" [attr.aria-label]="text.moveUp"
+                  (click)="move(config,i,-1)"><app-icon name="down" /></button>
+                <button class="icon" [disabled]="$last" [attr.aria-label]="text.moveDown"
+                  (click)="move(config,i,1)"><app-icon name="down" /></button>
+                <button class="quiet danger" (click)="config.customFields!.splice(i,1)">{{ text.remove }}</button>
+              </div>
+            </div>
+            <div class="pair">
+              <label>{{ text.enLabel }} *<input [(ngModel)]="field.label.en" maxlength="100" required /></label>
+              <label>{{ text.amLabel }} *<input [(ngModel)]="field.label.am" maxlength="100" required /></label>
+            </div>
+            <div class="pair">
+              <label>{{ text.inputKind }}
+                <select [(ngModel)]="field.kind" (ngModelChange)="changeKind(field)">
+                  @for (kind of kinds; track kind) { <option [value]="kind">{{ text[kind] }}</option> }
+                </select>
+              </label>
+              <label class="check"><input type="checkbox" [(ngModel)]="field.required" />{{ text.fieldRequired }}</label>
+            </div>
+            @if (field.kind === 'select') {
+              @for (option of field.options; track option; let j = $index) {
+                <div class="option">
+                  <label>{{ text.english }} · {{ j+1 }}<input [(ngModel)]="option.en" maxlength="100" required /></label>
+                  <label>{{ text.amharic }} · {{ j+1 }}<input [(ngModel)]="option.am" maxlength="100" required /></label>
+                  <button class="icon danger" [attr.aria-label]="text.remove" [disabled]="field.options.length <= 2"
+                    (click)="field.options.splice(j,1)"><app-icon name="close" /></button>
+                </div>
+              }
+              <button class="link" [disabled]="field.options.length >= 30" (click)="field.options.push(blank())">
+                + {{ text.addChoice }}</button>
+            }
+          </div>
+        }
+        <div class="actions">
+          <button class="quiet" [disabled]="(config.customFields?.length ?? 0) >= 30" (click)="add(config)">+ {{ text.addField }}</button>
+          <button class="primary" [disabled]="!valid(config)" (click)="save(config)">{{ text.save }}<app-icon name="arrow" /></button>
+        </div>
+        @if (!valid(config)) { <small>{{ text.labelHint }}</small> }
+      </fieldset>
+    }
+    <div class="preview" [class.wide]="expanded()">
+      @if (!expanded()) { <h2><app-icon name="review" />{{ text.preview }}</h2> }
+      <p>{{ text.registrationHint }}</p>
+      <app-registration-form [rules]="preview(config)" [preview]="true" />
+    </div>
+  </div>
+}

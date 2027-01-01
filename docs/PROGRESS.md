@@ -10,7 +10,8 @@
 | P1-T2 | Merged | task/P1-T2-sign-in | Codex | PR #6 merged | [Sign-in API](../README.md#sign-in-api), environment settings, first Platform migration and one-time administrator setup. |
 | P1-T3 | Merged | task/P1-T3-roles-permissions | Codex | PR #7 merged | [Company and DAFTech roles](../README.md#roles-and-permissions), permission catalog, endpoint checks and session revocation. |
 | P1-T4 | Merged | task/P1-T4-platform-services | Antigravity, Codex | PR #8 merged | [Platform services in Swagger](../README.md#platform-services-in-swagger), organization and user management, settings, audit, numbering, outbox and host middleware. |
-| P1-T5 | Ready for review | task/P1-T5-web-shell | Codex | Local checks complete, PR pending | [Web shell](../README.md#web-shell), account screens, company selection, permission-based workspace, English and Amharic, calendar selection and reusable controls. |
+| P1-T5 | Merged | task/P1-T5-web-shell | Codex | PR #9 merged | [Web shell](../README.md#web-shell), account screens, company selection, permission-based workspace, English and Amharic, calendar selection and reusable controls. |
+| P1-T7 | Ready for review | task/P1-T7-onboarding-subscriptions | Codex | Local checks complete, PR pending | [Company onboarding](../README.md#company-onboarding), registration configuration, review, plans, access limits, subscriptions and staff setup in the API and web app. |
 
 ## Decisions
 | Date | Decision | Reason |
@@ -33,6 +34,10 @@
 | 2027-01-01 | Let users choose Gregorian or Ethiopian dates independently of English or Amharic. | The project owner will review Amharic in the running app. Display uses Addis Ababa time. Fiscal-year rules are separate. |
 | 2027-01-01 | Pin Angular Forms and Router, Manrope and Noto Sans Ethiopic. Add a protected current-session query. | Approved for P1-T5. The API supplies authorized membership names and effective permissions. No migration or shared contract changes. |
 | 2027-01-01 | Restore the web session before routing. Keep the access token in memory and the rotating refresh token in a secure HttpOnly cookie. | The owner approved session restoration before merging P1-T5. Preserve the original API token flow for Swagger. |
+| 2027-01-01 | DAFTech configures registration on its own page. Legal name, unique TIN and verified email stay required. | Defaults require representative name, phone and address. License is optional and website hidden. Reviewers must give a reason for rejection. Applicants can resubmit. |
+| 2027-01-01 | DAFTech publishes ETB prices, terms and active user limits. Reviewers select a plan at approval. | No trial or seeded prices. Enabled memberships include the first administrator and staff awaiting verification. Plan terms use 1–3650 days. Retire and replace a plan to change terms. |
+| 2027-01-01 | Provide seven full days of grace from the renewal date in Addis Ababa. Then suspend that company until renewal. | Representatives retain registration and subscription status. Authorized DAFTech staff record a reason for manual changes. Manual suspension requires explicit restoration. Finance owns payments. |
+| 2027-01-01 | Keep pre-migration organizations accessible until plan assignment. New direct directory entries require a plan before adding users. | Existing organizations retain service during rollout. Directory creation gives no membership or company permissions. |
 
 ## P0-T1 verification
 
@@ -99,6 +104,22 @@
 - The initial Chrome run exposed a host rewrite in the Angular proxy. Preserving the original host fixed the origin mismatch. A temporary Chrome runner then used a synthetic account in an isolated, rolled-back SQL Server fixture. Verified company selection, password re-entry on an unfinished selection after reload, restoration of the selected company, protected navigation after logout and loss of access after a password change.
 - Locked restore and .NET build passed with 0 warnings and errors. All 118 .NET tests passed with 0 skipped. Both TypeScript configurations compiled, Angular lint and production build passed, and 18 Angular tests passed. NuGet and npm reported no vulnerable packages.
 - Hosted CI, production HTTPS configuration, simultaneous real browser tabs and other browser engines remain unverified. See [manual checks](../README.md#web-shell).
+
+## P1-T7 verification
+
+- Applied `20270101101926_OnboardingSubscriptions` to local SQL Server `dafpms`. The Identity model had no pending changes. No new dependencies, shared types or module contracts.
+- Locked restore and build passed with 0 warnings and 0 errors. All 126 .NET tests passed, 0 failed, 0 skipped. SQL Server tests included three independent reviewers, two competing admissions for the last seat, isolation, verified approval, rejection, existing access, suspension and renewal. NuGet reported no vulnerable packages in all eight projects.
+- Both TypeScript configurations compiled. Lint, all 23 Angular tests and the production build passed. npm reported 0 vulnerabilities.
+- A temporary headless Chrome runner used synthetic accounts and a rollback transaction. One rapid navigation run saw an HTTP 500 in the single-connection fixture. A separate check using independent SQL connections passed all 20 overlapping API requests. Chrome passed after waiting for each page to load, including registration settings, plan publishing, email-code signup, submission, approval, suspension, restoration, company settings and adding staff. Checked the registration layout at 375 px in English and Amharic.
+- Hosted CI, other browsers, production delivery and the Finance payment handoff remain unverified. The owner will review the Amharic text in the running app. See the [manual test guide](../README.md#company-onboarding).
+
+### P1-T7 manual review follow-up
+
+- Company administrators can change the legal name from settings. The company and settings update in one transaction. A saved display name can be applied explicitly. The original submission stays intact. The directory includes approved registration and subscription details under their respective permissions.
+- DAFTech can add, order and remove bilingual fields and try the applicant component in **Full preview**. The implementation allows up to 30 fields and 2–30 choices per dropdown. Saved answers retain the original labels. Document inputs are deferred to P1-T6. Applied `20270101115219_ConfigurableRegistration` to local `dafpms`. The model check found no pending changes.
+- The activity log resolves actor and target labels on read under the viewer's permissions. Settings include before and after values on new changes. Existing audit records remain unchanged. DAFTech keeps its skyline. Company workspaces have a courtyard with separate night and rain controls.
+- Locked restore and build passed with 0 warnings and 0 errors. All 128 .NET tests passed with 0 skipped. Both TypeScript builds, lint, all 27 Angular tests and the production build passed. NuGet and npm reported no vulnerabilities.
+- Chrome verified required custom input, preview, signup through approval, directory answers, staff and company audit details, courtyard controls, the renamed header and the updated company picker on a fresh login. The first rapid sequence reached the sign-in rate limit. The rerun passed after waiting for the next window. Hosted CI, other browsers and final Amharic wording remain unverified. See [manual checks](../README.md#check-company-details-registration-fields-and-activity).
 
 ## Open questions
 

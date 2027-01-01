@@ -2,7 +2,7 @@ using DafPms.Modules.Platform.Domain;
 
 namespace DafPms.Modules.Platform.Features;
 
-internal enum PlatformError { None, Invalid, Forbidden, Missing, Conflict }
+internal enum PlatformError { None, Invalid, Forbidden, Missing, Conflict, Capacity }
 
 internal sealed record OrganizationView(
     Guid Id,
@@ -13,6 +13,9 @@ internal sealed record OrganizationView(
     DateTimeOffset UpdatedAt,
     byte[] Version)
 {
+    public ApplicationView? Application { get; init; }
+    public SubscriptionView? Subscription { get; init; }
+
     public static OrganizationView From(Organization org) => new(
         org.Id, org.Name, org.Tin, org.Status.ToString(), org.CreatedAt, org.UpdatedAt, org.Version);
 }

@@ -30,6 +30,10 @@ export function errorKey(error: unknown, changing = false): Key {
     if (error.status === 403) return 'forbidden';
     if (error.error?.code === 'invalid_credentials') return 'invalidLogin';
     if (error.error?.code === 'invalid_confirmation') return changing ? 'invalidChange' : 'invalidCode';
+    if (error.error?.code === 'user_limit') return 'capacity';
+    if (error.error?.code === 'representative_unverified') return 'unverified';
+    if (error.status === 409) return 'conflict';
+    if (error.status === 400) return 'invalidForm';
   }
   return 'failure';
 }
@@ -82,7 +86,8 @@ export class Session {
     return this.profile()?.permissions.includes(permission) ?? false;
   }
 
-  post(path: 'request-verification' | 'verify-email' | 'forgot-password' | 'reset-password', body: object) {
+  post(path: 'request-verification' | 'verify-email' | 'forgot-password' | 'reset-password' |
+    'start-registration' | 'complete-registration', body: object) {
     return firstValueFrom(this.http.post(auth + path, body));
   }
 
@@ -134,10 +139,14 @@ export class Session {
     return this.request<T>(url);
   }
 
-  private async request<T>(url: string, body?: object) {
+  save(path: string, body: object, method: 'POST' | 'PUT' = 'POST') {
+    return this.request('/api/v1/' + path, body, method);
+  }
+
+  private async request<T>(url: string, body?: object, method = body ? 'POST' : 'GET') {
     if (!this.tokens || !(url.startsWith('/api/v1/') || url === '/ready')) throw new Error('invalid_request');
     const generation = this.generation;
-    const send = (tokens: Tokens) => firstValueFrom(this.http.request<T>(body ? 'POST' : 'GET', url, {
+    const send = (tokens: Tokens) => firstValueFrom(this.http.request<T>(method, url, {
       body, headers: { ...(body ? browser : {}), Authorization: 'Bearer ' + tokens.accessToken },
       timeout: 15000,
     }));
