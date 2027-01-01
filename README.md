@@ -89,6 +89,14 @@ Terms start on approval or assignment. Renewal uses the Addis Ababa calendar day
 
 The API exposes `/api/v1/registrations` for applicants and separate DAFTech permissions for `/api/v1/registration-settings`, `/api/v1/registration-review`, `/api/v1/plans` and `/api/v1/subscriptions`. Read the current version before changing a record. Stale decisions return 409.
 
+### Check company details, registration fields and activity
+
+- In **Registration settings**, choose **Add field**. Supply both labels, choose a type and set whether an answer is required. Use the arrows to order custom fields. **Full preview** uses the applicant form with a placeholder for the verified email and submission disabled. Switch languages to check labels. Choose **Edit fields** to return and save.
+- Up to 30 custom fields are supported. Choose short text, long text, email, number, date or a dropdown with 2–30 bilingual options. Document fields await P1-T6. Swagger submissions use the current `formVersion` from the form's `version` and an `answers` object keyed by field ID. Send string values, Gregorian ISO dates and zero-based dropdown indexes as strings.
+- As DAFTech, expand **Organizations** to see the current company name, TIN and dates. Registration reviewers also see the original application, including saved custom labels and answers. Subscription managers see the plan, renewal and used seats.
+- As a company administrator, open **Company settings**. If an earlier display name differs, choose **Use saved display name** to copy it into the legal name field. Save to update the company name in the current session, membership picker, directory and subscriptions. The original registration stays unchanged. When using Swagger, send `displayName` with the current settings `version` and `organizationVersion`.
+- Expand **Activity log** for the actor, action, time, affected record and recorded changes. Account and record labels are resolved with current permissions. Older events may lack previous values. The overview shows the skyline for DAFTech and a courtyard with independent night and rain controls for company accounts.
+
 ## Environment configuration
 
 The Host uses the standard ASP.NET Core providers. Later entries in this list override earlier ones. Never put credentials in Git, command arguments, logs or the Angular bundle.

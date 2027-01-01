@@ -113,6 +113,14 @@
 - A temporary headless Chrome runner used synthetic accounts and a rollback transaction. One rapid navigation run saw an HTTP 500 in the single-connection fixture. A separate check using independent SQL connections passed all 20 overlapping API requests. Chrome passed after waiting for each page to load, including registration settings, plan publishing, email-code signup, submission, approval, suspension, restoration, company settings and adding staff. Checked the registration layout at 375 px in English and Amharic.
 - Hosted CI, other browsers, production delivery and the Finance payment handoff remain unverified. The owner will review the Amharic text in the running app. See the [manual test guide](../README.md#company-onboarding).
 
+### P1-T7 manual review follow-up
+
+- Company administrators can change the legal name from settings. The company and settings update in one transaction. A saved display name can be applied explicitly. The original submission stays intact. The directory includes approved registration and subscription details under their respective permissions.
+- DAFTech can add, order and remove bilingual fields and try the applicant component in **Full preview**. The implementation allows up to 30 fields and 2–30 choices per dropdown. Saved answers retain the original labels. Document inputs are deferred to P1-T6. Applied `20270101115219_ConfigurableRegistration` to local `dafpms`. The model check found no pending changes.
+- The activity log resolves actor and target labels on read under the viewer's permissions. Settings include before and after values on new changes. Existing audit records remain unchanged. DAFTech keeps its skyline. Company workspaces have a courtyard with separate night and rain controls.
+- Locked restore and build passed with 0 warnings and 0 errors. All 128 .NET tests passed with 0 skipped. Both TypeScript builds, lint, all 27 Angular tests and the production build passed. NuGet and npm reported no vulnerabilities.
+- Chrome verified required custom input, preview, signup through approval, directory answers, staff and company audit details, courtyard controls, the renamed header and the updated company picker on a fresh login. The first rapid sequence reached the sign-in rate limit. The rerun passed after waiting for the next window. Hosted CI, other browsers and final Amharic wording remain unverified. See [manual checks](../README.md#check-company-details-registration-fields-and-activity).
+
 ## Open questions
 
 - See [decisions by task](READINESS.md#decisions-by-task) for business questions and [workstream handoffs](READINESS.md#workstream-handoffs) for outstanding agreements.
