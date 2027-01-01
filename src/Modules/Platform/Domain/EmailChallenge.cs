@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace DafPms.Modules.Platform.Domain;
 
-internal enum Purpose { Verify, Recover }
+internal enum Purpose { Verify, Recover, Register }
 
 internal sealed class EmailChallenge
 {

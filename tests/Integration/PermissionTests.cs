@@ -20,6 +20,7 @@ public class PermissionTests : IClassFixture<WebApplicationFactory<Program>>
         var anonymous = new HashSet<string>(StringComparer.Ordinal)
         {
             "POST /api/v1/auth/login", "POST /api/v1/auth/refresh",
+            "POST /api/v1/auth/start-registration", "POST /api/v1/auth/complete-registration",
             "POST /api/v1/auth/request-verification", "POST /api/v1/auth/verify-email",
             "POST /api/v1/auth/forgot-password", "POST /api/v1/auth/reset-password"
         };

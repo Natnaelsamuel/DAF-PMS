@@ -6,7 +6,7 @@ internal enum OrganizationStatus
     Deactivated = 2
 }
 
-internal sealed class Organization
+internal sealed partial class Organization
 {
     public Guid Id { get; private set; } = Guid.NewGuid();
     public string Name { get; private set; } = "";

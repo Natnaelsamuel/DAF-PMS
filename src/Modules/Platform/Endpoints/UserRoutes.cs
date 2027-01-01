@@ -78,6 +78,7 @@ internal static class UserRoutes
         PlatformError.Forbidden => Error(403, "permission_denied"),
         PlatformError.Missing => Error(404, "not_found"),
         PlatformError.Conflict => Error(409, "user_conflict"),
+        PlatformError.Capacity => Error(409, "user_limit"),
         _ => Results.NoContent()
     };
 

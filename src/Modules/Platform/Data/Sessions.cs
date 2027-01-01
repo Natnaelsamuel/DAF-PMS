@@ -21,7 +21,7 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
     {
         var hash = Hash(access);
         var now = clock.GetUtcNow();
-        var active = db.ActiveGrants;
+        var active = db.ActiveGrants(now);
         var principal = await (
             from session in db.Sessions.AsNoTracking()
             join user in db.Users on session.AccountId equals user.Id
@@ -61,7 +61,7 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
         else
         {
             var user = await db.Users.SingleAsync(u => u.Id == session.AccountId, ct);
-            var grantActive = !session.GrantId.HasValue || await db.ActiveGrants.AnyAsync(g =>
+            var grantActive = !session.GrantId.HasValue || await db.ActiveGrants(clock.GetUtcNow()).AnyAsync(g =>
                 g.AccountId == user.Id && g.Id == session.GrantId, ct);
             if (session.Active(user.SecurityStamp, clock.GetUtcNow()) && !user.Disabled && user.EmailConfirmed && grantActive)
             {
@@ -117,7 +117,7 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
         }
 
         var memberships =
-            from grant in db.ActiveGrants
+            from grant in db.ActiveGrants(clock.GetUtcNow())
             join company in db.Organizations on grant.OrganizationId equals company.Id
             where grant.AccountId == user
             orderby company.NormalizedName, grant.Id
@@ -139,7 +139,7 @@ internal sealed class Sessions(IdentityDatabase db, TimeProvider clock, SignInSe
     }
 
     public Task<Guid[]> MembershipsAsync(Guid user, int page, CancellationToken ct) =>
-        db.ActiveGrants.Where(x => x.AccountId == user)
+        db.ActiveGrants(clock.GetUtcNow()).Where(x => x.AccountId == user)
             .OrderBy(x => x.Id)
             .Skip((page - 1) * 50).Take(50).Select(x => x.Id).ToArrayAsync(ct);
 

@@ -107,7 +107,7 @@ internal sealed class RoleStore(IdentityDatabase identity, CompanyDatabases comp
             return new(actor.Id, Guid.Empty, null, null, false, actor.IsBootstrapAdministrator, true);
         }
 
-        var grant = await identity.ActiveGrants.SingleOrDefaultAsync(x =>
+        var grant = await identity.ActiveGrants(clock.GetUtcNow()).SingleOrDefaultAsync(x =>
             x.AccountId == actor.Id && x.OrganizationId == current.OrganizationId, ct);
         return grant is null ? null : new(actor.Id, Guid.Empty, grant.OrganizationId, grant.Id, false, false, false);
     }

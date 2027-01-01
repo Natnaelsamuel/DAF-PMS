@@ -30,6 +30,8 @@ internal sealed class UserStore(IdentityDatabase identity, CompanyDatabases comp
             ? await identity.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
         try
         {
+            if (!await SubscriptionAccess.CanAddAsync(identity, orgId, clock.GetUtcNow(), ct))
+                return new(PlatformError.Capacity);
             var existing = await users.FindByEmailAsync(email);
             Account account;
             string? verificationCode = null;
@@ -51,7 +53,7 @@ internal sealed class UserStore(IdentityDatabase identity, CompanyDatabases comp
             }
             else
             {
-                if (existing.IsPlatformStaff)
+                if (existing.IsPlatformStaff || existing.PasswordHash is null)
                 {
                     return new(PlatformError.Invalid);
                 }
@@ -100,6 +102,7 @@ internal sealed class UserStore(IdentityDatabase identity, CompanyDatabases comp
         var orgId = current.OrganizationId;
         await using var transaction = identity.Database.CurrentTransaction is null
             ? await identity.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
+        if (!disable) await SubscriptionAccess.LockAsync(identity, orgId, ct);
         var row = await (
             from grant in identity.Grants
             join user in identity.Users on grant.AccountId equals user.Id
@@ -136,6 +139,8 @@ internal sealed class UserStore(IdentityDatabase identity, CompanyDatabases comp
         }
         else
         {
+            if (!await SubscriptionAccess.CanAddAsync(identity, orgId, clock.GetUtcNow(), ct))
+                return PlatformError.Capacity;
             row.Grant.Reactivate();
         }
 

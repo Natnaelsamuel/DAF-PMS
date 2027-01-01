@@ -12,8 +12,17 @@ internal sealed class IdentityDatabase : IdentityUserContext<Account, Guid>
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<StaffAuditLog> StaffAuditLogs => Set<StaffAuditLog>();
     public DbSet<LoginGrant> Grants => Set<LoginGrant>();
-    public IQueryable<LoginGrant> ActiveGrants => Grants.Where(grant => !grant.Disabled &&
-        Organizations.Any(org => org.Id == grant.OrganizationId && org.Status == OrganizationStatus.Active));
+    public DbSet<Registration> Registrations => Set<Registration>();
+    public DbSet<RegistrationForm> RegistrationForms => Set<RegistrationForm>();
+    public DbSet<SubscriptionPlan> Plans => Set<SubscriptionPlan>();
+
+    public IQueryable<LoginGrant> ActiveGrants(DateTimeOffset now)
+    {
+        var cutoff = Organization.Today(now).AddDays(-Organization.GraceDays);
+        return Grants.Where(grant => !grant.Disabled && Organizations.Any(org =>
+            org.Id == grant.OrganizationId && org.Status == OrganizationStatus.Active && !org.Suspended &&
+            (org.RenewalDate == null || org.RenewalDate > cutoff)));
+    }
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<SpentRefresh> Spent => Set<SpentRefresh>();
     public DbSet<EmailChallenge> Challenges => Set<EmailChallenge>();
@@ -22,6 +31,7 @@ internal sealed class IdentityDatabase : IdentityUserContext<Account, Guid>
     {
         base.OnModelCreating(model);
         model.HasDefaultSchema("platform");
+        OnboardingModel.Configure(model);
         var account = model.Entity<Account>();
         account.ToTable("Accounts");
         account.Property(x => x.Email).IsRequired();

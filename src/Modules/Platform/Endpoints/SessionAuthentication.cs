@@ -46,6 +46,7 @@ internal sealed class SessionAuthentication(IOptionsMonitor<AuthenticationScheme
             else
             {
                 identity.AddClaim(new Claim("permission", Permissions.Memberships));
+                identity.AddClaim(new Claim("permission", Permissions.SubmitRegistration));
                 if (user.OrganizationId is { } organization)
                 {
                     identity.AddClaim(new Claim("organization_id", organization.ToString()));

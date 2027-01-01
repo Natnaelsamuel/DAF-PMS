@@ -52,6 +52,8 @@ public static class PlatformRegistration
         services.AddScoped<RoleManagement>();
         services.AddScoped<IOrganizationStore, OrganizationStore>();
         services.AddScoped<OrganizationManagement>();
+        services.AddScoped<IOnboardingStore, OnboardingStore>();
+        services.AddScoped<Onboarding>();
         services.AddScoped<IUserStore, UserStore>();
         services.AddScoped<UserManagement>();
         services.AddScoped<ISettingsStore, SettingsStore>();
@@ -105,6 +107,7 @@ public static class PlatformRegistration
         SignInRoutes.Map(routes);
         RoleRoutes.Map(routes);
         OrganizationRoutes.Map(routes);
+        OnboardingRoutes.Map(routes);
         UserRoutes.Map(routes);
         SettingsRoutes.Map(routes);
         AuditRoutes.Map(routes);

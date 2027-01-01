@@ -204,8 +204,20 @@ namespace DafPms.Modules.Platform.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<Guid?>("PlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("PlanRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<DateOnly?>("RenewalDate")
+                        .HasColumnType("date");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<bool>("Suspended")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Tin")
                         .IsRequired()
@@ -226,9 +238,149 @@ namespace DafPms.Modules.Platform.Data.Migrations
                     b.HasIndex("NormalizedTin")
                         .IsUnique();
 
+                    b.HasIndex("PlanId");
+
                     b.HasIndex("NormalizedName", "Id");
 
-                    b.ToTable("Organizations", "platform");
+                    b.ToTable("Organizations", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_SubscriptionDates", "([PlanId] IS NULL AND [RenewalDate] IS NULL) OR ([PlanId] IS NOT NULL AND [RenewalDate] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.Registration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid?>("ApprovedOrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("License")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NormalizedTin")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Representative")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SubmitterId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tin")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("VerifiedAtSubmission")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedOrganizationId")
+                        .IsUnique()
+                        .HasFilter("[ApprovedOrganizationId] IS NOT NULL");
+
+                    b.HasIndex("NormalizedTin")
+                        .IsUnique()
+                        .HasFilter("[State] = 0");
+
+                    b.HasIndex("ReviewerId");
+
+                    b.HasIndex("State", "VerifiedAtSubmission");
+
+                    b.HasIndex("SubmitterId", "VerifiedAtSubmission");
+
+                    b.ToTable("Registrations", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_RegistrationDecision", "([State] = 0 AND [ReviewerId] IS NULL AND [DecidedAt] IS NULL AND [ApprovedOrganizationId] IS NULL AND [Reason] IS NULL) OR ([ReviewerId] IS NOT NULL AND [ReviewerId] <> [SubmitterId] AND [DecidedAt] IS NOT NULL AND (([State] = 1 AND [ApprovedOrganizationId] IS NOT NULL AND [Reason] IS NULL) OR ([State] = 2 AND [ApprovedOrganizationId] IS NULL AND [Reason] IS NOT NULL)))");
+                        });
+                });
+
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.RegistrationForm", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("License")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("Representative")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Website")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("RegistrationForms", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_RegistrationForm", "[Id] = 1");
+                        });
                 });
 
             modelBuilder.Entity("DafPms.Modules.Platform.Domain.Session", b =>
@@ -391,6 +543,59 @@ namespace DafPms.Modules.Platform.Data.Migrations
                     b.ToTable("StaffRoles", "platform");
                 });
 
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.SubscriptionPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Available")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(3)");
+
+                    b.Property<int>("MaxUsers")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("TermDays")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasFilter("[Available] = 1");
+
+                    b.ToTable("SubscriptionPlans", "platform", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlanTerms", "[Price] >= 0 AND [TermDays] BETWEEN 1 AND 3650 AND [MaxUsers] > 0 AND [Currency] = 'ETB'");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
                     b.Property<int>("Id")
@@ -476,6 +681,33 @@ namespace DafPms.Modules.Platform.Data.Migrations
                         .WithOne()
                         .HasForeignKey("DafPms.Modules.Platform.Domain.EmailChallenge", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.Organization", b =>
+                {
+                    b.HasOne("DafPms.Modules.Platform.Domain.SubscriptionPlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DafPms.Modules.Platform.Domain.Registration", b =>
+                {
+                    b.HasOne("DafPms.Modules.Platform.Domain.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedOrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DafPms.Modules.Platform.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DafPms.Modules.Platform.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("SubmitterId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

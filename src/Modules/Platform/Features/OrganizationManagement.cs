@@ -2,7 +2,7 @@ using DafPms.Modules.Platform.Domain;
 
 namespace DafPms.Modules.Platform.Features;
 
-internal enum PlatformError { None, Invalid, Forbidden, Missing, Conflict }
+internal enum PlatformError { None, Invalid, Forbidden, Missing, Conflict, Capacity }
 
 internal sealed record OrganizationView(
     Guid Id,

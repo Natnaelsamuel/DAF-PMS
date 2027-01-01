@@ -27,6 +27,11 @@ internal static class Permissions
     public const string ReadStaffUsers = "platform.staffusers.read";
     public const string ManageStaffUsers = "platform.staffusers.manage";
     public const string ReadStaffAudit = "platform.staffaudit.read";
+    public const string SubmitRegistration = "platform.registrations.submit";
+    public const string ReviewRegistrations = "platform.registrations.review";
+    public const string ConfigureRegistration = "platform.registrationform.manage";
+    public const string ManagePlans = "platform.plans.manage";
+    public const string ManageSubscriptions = "platform.subscriptions.manage";
 
     public static readonly FrozenSet<string> Company =
         new[]
@@ -43,11 +48,11 @@ internal static class Permissions
             ReadStaffRoles, ManageStaffRoles, AssignStaffRoles,
             ReadOrganizations, ManageOrganizations,
             ReadStaffUsers, ManageStaffUsers,
-            ReadStaffAudit
+            ReadStaffAudit, ReviewRegistrations, ConfigureRegistration, ManagePlans, ManageSubscriptions
         }.ToFrozenSet(StringComparer.Ordinal);
 
     public static readonly FrozenSet<string> All = Company.Concat(Staff)
-        .Concat([ChangePassword, Logout, Memberships, ReadSession]).ToFrozenSet(StringComparer.Ordinal);
+        .Concat([ChangePassword, Logout, Memberships, ReadSession, SubmitRegistration]).ToFrozenSet(StringComparer.Ordinal);
 
     public static FrozenSet<string> Delegable(RoleArea area) => area == RoleArea.Company ? Company : Staff;
 }

@@ -157,6 +157,9 @@ public sealed partial class SignInTests
         if (organization is null)
         {
             var company = Organization.Create("Fixture", Guid.NewGuid().ToString("N"), _site.Clock.GetUtcNow());
+            var plan = SubscriptionPlan.Publish(Guid.NewGuid().ToString("N"), 100m, 365, 100);
+            identity.Plans.Add(plan);
+            company.AssignPlan(plan, Organization.Today(_site.Clock.GetUtcNow()).AddDays(plan.TermDays), _site.Clock.GetUtcNow());
             identity.Organizations.Add(company);
             organization = company.Id;
         }
